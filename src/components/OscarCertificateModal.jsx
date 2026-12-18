@@ -51,14 +51,14 @@ export function OscarCertificateModal({ certificate, onClose }) {
           <div
             ref={cardRef}
             dir="rtl"
-            className="relative p-7 sm:p-9 text-center bg-[#0B101E] border-2 border-amber-400/60"
+            className="relative p-4 sm:p-9 text-center bg-[#0B101E] border-2 border-amber-400/60"
             style={{
               backgroundImage:
                 'radial-gradient(circle at 50% 0%, rgba(251,191,36,0.22), transparent 58%), radial-gradient(circle at 85% 95%, rgba(99,102,241,0.2), transparent 50%)',
             }}
           >
             {/* Inner Gold Frame */}
-            <div className="border border-amber-400/30 rounded-2xl p-6 sm:p-7 space-y-5">
+            <div className="border border-amber-400/30 rounded-2xl p-4 sm:p-7 space-y-4 sm:space-y-5">
               <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-extrabold tracking-wide">
                 <Award className="w-4 h-4" />
                 <span className="font-brand">{certificate.groupCode} OFFICIAL AWARDS</span>

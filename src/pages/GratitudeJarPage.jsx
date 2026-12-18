@@ -358,26 +358,26 @@ export function GratitudeJarPage({ groupCode, currentMember }) {
   const jarVisualCapsules = remainingNotes.slice(0, 22);
 
   return (
-    <div className="space-y-8 pb-16">
+    <div className="space-y-5 sm:space-y-7 pb-4">
       {/* Live Room Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3.5">
         <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/15 border border-rose-400/35 text-rose-300 text-xs font-extrabold">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-rose-500/15 border border-rose-400/35 text-rose-300 text-[11px] sm:text-xs font-extrabold">
               <Radio className="w-3.5 h-3.5 animate-pulse" />
               <span>غرفة لايف للجميع</span>
             </span>
-            <span className="px-3 py-1 rounded-full bg-slate-900 border border-slate-700 text-slate-300 text-xs font-bold">
-              متبقي <strong className="text-cyan-300">{remainingNotes.length}</strong> ورقة جوا البرطمان
+            <span className="px-2.5 sm:px-3 py-1 rounded-full bg-slate-900 border border-slate-700 text-slate-300 text-[11px] sm:text-xs font-bold">
+              متبقي <strong className="text-cyan-300">{remainingNotes.length}</strong> ورقة
             </span>
-            <span className="px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-400 text-xs font-semibold">
+            <span className="px-2.5 sm:px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-400 text-[11px] sm:text-xs font-semibold">
               اتسحبت {drawnNotes.length}
             </span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-black text-white">
+          <h1 className="text-2xl sm:text-4xl font-black text-white">
             برطمان الكلمات الحلوة
           </h1>
-          <p className="text-sm text-slate-400">
+          <p className="text-xs sm:text-sm text-slate-400">
             أي ورقة بتترمي أو تتسحب بتظهر لايف على شاشات <span className="font-brand text-indigo-300">{displayGroup}</span> كلها في نفس اللحظة — واللي بتطلع مش بتتكرر تاني!
           </p>
         </div>
@@ -385,7 +385,7 @@ export function GratitudeJarPage({ groupCode, currentMember }) {
         <button
           type="button"
           onClick={handleOpenDrop}
-          className="self-start md:self-auto flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-l from-indigo-500 to-cyan-500 hover:brightness-110 text-white text-sm font-extrabold shadow-lg shadow-indigo-500/25 transition cursor-pointer"
+          className="w-full md:w-auto flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-l from-indigo-500 to-cyan-500 hover:brightness-110 active:scale-95 text-white text-sm font-extrabold shadow-lg shadow-indigo-500/25 transition cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>ارمي ورقة في البرطمان</span>
@@ -415,7 +415,7 @@ export function GratitudeJarPage({ groupCode, currentMember }) {
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap sm:overflow-visible">
           {onlineMembers.map((m) => {
             const isSelf =
               (roomRef.current?.presenceId && m.id === roomRef.current.presenceId) ||
@@ -428,7 +428,7 @@ export function GratitudeJarPage({ groupCode, currentMember }) {
                   if (el) memberNodeRefs.current[m.id] = el;
                   else delete memberNodeRefs.current[m.id];
                 }}
-                className={`flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-full border transition ${
+                className={`shrink-0 flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-full border transition ${
                   isLaunching
                     ? 'bg-cyan-500/20 border-cyan-400 animate-avatar-launch'
                     : isSelf
@@ -486,7 +486,7 @@ export function GratitudeJarPage({ groupCode, currentMember }) {
       )}
 
       {/* MAIN LIVE STAGE: Glowing Jar + Currently Revealed Note */}
-      <section className="glass-panel rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+      <section className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-8 relative overflow-hidden">
         {/* Ambient stage glow */}
         <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-96 h-48 bg-indigo-500/15 blur-3xl rounded-full" />
 
@@ -546,7 +546,7 @@ export function GratitudeJarPage({ groupCode, currentMember }) {
               >
                 <svg
                   viewBox="0 0 240 280"
-                  className="w-56 h-64 sm:w-64 sm:h-72 drop-shadow-[0_18px_35px_rgba(99,102,241,0.22)]"
+                  className="w-44 h-52 sm:w-64 sm:h-72 drop-shadow-[0_18px_35px_rgba(99,102,241,0.22)] animate-gentle-float"
                 >
                   <defs>
                     <linearGradient id="jarGlassGrad" x1="0" y1="0" x2="1" y2="1">
@@ -782,12 +782,12 @@ export function GratitudeJarPage({ groupCode, currentMember }) {
             </h2>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {pastArchiveNotes.map((note) => (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+            {pastArchiveNotes.map((note, idx) => (
               <div
                 key={note.id}
-                className="glass-card rounded-2xl p-4 flex flex-col justify-between gap-3"
-                style={{ borderTop: `3px solid ${note.jar_color || '#818CF8'}` }}
+                style={{ '--i': idx, borderTop: `3px solid ${note.jar_color || '#818CF8'}` }}
+                className="glass-card animate-stagger rounded-2xl p-4 flex flex-col justify-between gap-3"
               >
                 <p className="text-sm text-slate-200 leading-relaxed whitespace-pre-line">
                   {note.message}

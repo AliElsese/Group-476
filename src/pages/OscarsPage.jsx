@@ -462,20 +462,20 @@ export function OscarsPage({ groupCode, currentMember }) {
   }
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="space-y-5 sm:space-y-6 pb-4">
       {/* TOP BAR: Ceremony Room Header + Host Button */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-extrabold">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-[11px] sm:text-xs font-extrabold">
               <Radio className="w-3.5 h-3.5 animate-pulse" />
               <span>قاعة حفل الأوسكار لايف</span>
             </span>
-            <span className="px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-300 text-xs font-brand font-bold">
+            <span className="px-2.5 sm:px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-300 text-[11px] sm:text-xs font-brand font-bold">
               {displayGroup}
             </span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-black text-white">
+          <h1 className="text-2xl sm:text-4xl font-black text-white">
             جوائز أوسكار الدفعة 🏆
           </h1>
         </div>
@@ -483,7 +483,7 @@ export function OscarsPage({ groupCode, currentMember }) {
         <button
           type="button"
           onClick={() => (hostUnlocked ? setHostUnlocked(false) : setShowHostModal(true))}
-          className={`self-start md:self-auto flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-extrabold transition cursor-pointer ${
+          className={`w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-extrabold active:scale-95 transition cursor-pointer ${
             hostUnlocked
               ? 'bg-amber-400/20 border-amber-400/50 text-amber-200'
               : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700 text-slate-300'
@@ -523,7 +523,7 @@ export function OscarsPage({ groupCode, currentMember }) {
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap sm:overflow-visible">
           {onlineMembers.map((m) => {
             const hasVotedActive = Boolean(
               activeStats &&
@@ -533,7 +533,7 @@ export function OscarsPage({ groupCode, currentMember }) {
             return (
               <div
                 key={m.id}
-                className={`flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-full border transition ${
+                className={`shrink-0 flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-full border transition ${
                   hasVotedActive
                     ? 'bg-emerald-500/15 border-emerald-400/45'
                     : 'bg-slate-900/80 border-slate-700/80'
@@ -741,7 +741,7 @@ export function OscarsPage({ groupCode, currentMember }) {
       )}
 
       {/* MAIN LIVE CEREMONY STAGE */}
-      <section className="glass-panel rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+      <section className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-8 relative overflow-hidden">
         <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[28rem] h-48 rounded-full bg-amber-400/12 blur-3xl" />
 
         {!activeCategory ? (
@@ -801,8 +801,8 @@ export function OscarsPage({ groupCode, currentMember }) {
                 </span>
               </div>
 
-              <div className="text-5xl">{activeCategory.emoji}</div>
-              <h2 className="text-3xl sm:text-4xl font-black text-white">
+              <div className="text-4xl sm:text-5xl animate-gentle-float">{activeCategory.emoji}</div>
+              <h2 className="text-2xl sm:text-4xl font-black text-white">
                 {activeCategory.title}
               </h2>
               {activeCategory.description && (
@@ -1059,13 +1059,14 @@ export function OscarsPage({ groupCode, currentMember }) {
             </h2>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {revealedCategories.map((cat) => {
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+            {revealedCategories.map((cat, idx) => {
               const stats = getCategoryStats(cat.id);
               return (
                 <div
                   key={cat.id}
-                  className="glass-card rounded-2xl p-4 border-amber-400/35 space-y-3"
+                  style={{ '--i': idx }}
+                  className="glass-card animate-stagger rounded-2xl p-4 border-amber-400/35 space-y-3"
                 >
                   <div className="flex items-center gap-2.5">
                     <span className="text-2xl">{cat.emoji}</span>

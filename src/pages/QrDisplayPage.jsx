@@ -57,9 +57,9 @@ export function QrDisplayPage({
   };
 
   return (
-    <div className="space-y-8 pb-14">
+    <div className="space-y-6 sm:space-y-8 pb-4">
       {/* Modern Hero Projector Panel */}
-      <section className="glass-panel rounded-3xl p-6 sm:p-9 relative overflow-hidden">
+      <section className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-8 relative overflow-hidden">
         <div className="absolute -top-24 -left-24 w-64 h-64 rounded-full bg-indigo-500/15 blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -right-24 w-64 h-64 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />
 
@@ -86,19 +86,19 @@ export function QrDisplayPage({
             </div>
 
             <div>
-              <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white leading-tight">
+              <h1 className="text-2xl sm:text-5xl font-black tracking-tight text-white leading-tight">
                 امسح الكود وانضم لـ{' '}
                 <span className="font-brand text-transparent bg-clip-text bg-gradient-to-l from-indigo-400 via-cyan-300 to-rose-400">
                   {displayGroup}
                 </span>
               </h1>
-              <p className="text-sm sm:text-base text-slate-400 mt-3 leading-relaxed max-w-xl">
+              <p className="text-xs sm:text-base text-slate-400 mt-2.5 leading-relaxed max-w-xl">
                 اعرض الـ QR Code على الشاشة عشان أعضاء الجروب يسجلوا حساباتهم في ثواني، ويدخلوا بعدها مباشرة على دفتر الأوتوجراف يكتبوا ذكرياتهم لبعض.
               </p>
             </div>
 
             {/* Group Code Input & Actions */}
-            <div className="rounded-2xl bg-slate-900/70 border border-slate-700/60 p-4 space-y-3">
+            <div className="rounded-2xl bg-slate-900/70 border border-slate-700/60 p-3.5 sm:p-4 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-end gap-3">
                 <div className="flex-1">
                   <label className="block text-xs font-bold text-slate-400 mb-1.5">
@@ -110,15 +110,15 @@ export function QrDisplayPage({
                     onChange={(e) => onGroupCodeChange(e.target.value)}
                     placeholder="Front-476"
                     dir="ltr"
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-base font-brand font-bold text-white text-left focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm sm:text-base font-brand font-bold text-white text-left focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400"
                   />
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="grid grid-cols-2 sm:flex items-center gap-2">
                   <button
                     type="button"
                     onClick={handleCopy}
-                    className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-xs font-bold text-slate-100 transition cursor-pointer"
+                    className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-xs font-bold text-slate-100 active:scale-95 transition cursor-pointer"
                   >
                     {copied ? (
                       <>
@@ -136,10 +136,10 @@ export function QrDisplayPage({
                   <button
                     type="button"
                     onClick={() => onOpenStudentView(displayGroup)}
-                    className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold shadow-lg shadow-indigo-500/25 transition cursor-pointer"
+                    className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold shadow-lg shadow-indigo-500/25 active:scale-95 transition cursor-pointer"
                   >
                     <ExternalLink className="w-4 h-4" />
-                    <span>افتح شاشة التسجيل</span>
+                    <span>شاشة التسجيل</span>
                   </button>
                 </div>
               </div>
@@ -155,13 +155,14 @@ export function QrDisplayPage({
 
           {/* Crisp Modern QR Card */}
           <div className="lg:col-span-5 flex flex-col items-center justify-center">
-            <div className="p-5 sm:p-6 rounded-3xl bg-white shadow-2xl shadow-indigo-500/15 flex flex-col items-center gap-3.5">
+            <div className="p-4 sm:p-6 rounded-3xl bg-white shadow-2xl shadow-indigo-500/15 flex flex-col items-center gap-3 animate-gentle-float max-w-full">
               <QRCodeSVG
                 value={registrationUrl}
-                size={220}
+                size={200}
                 bgColor="#FFFFFF"
                 fgColor="#0F172A"
                 level="M"
+                className="w-44 h-44 sm:w-52 sm:h-52"
               />
               <div className="px-4 py-1 rounded-full bg-slate-900 text-white font-brand font-bold text-xs tracking-wider">
                 {displayGroup}
@@ -208,13 +209,14 @@ export function QrDisplayPage({
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {students.map((st) => (
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+            {students.map((st, idx) => (
               <button
                 key={st.id}
                 type="button"
                 onClick={() => onOpenAutographForStudent(st.id)}
-                className="glass-card rounded-2xl p-4 text-right cursor-pointer group flex flex-col justify-between gap-3 animate-fade-up"
+                style={{ '--i': idx }}
+                className="glass-card animate-stagger rounded-2xl p-3 sm:p-4 text-right cursor-pointer group flex flex-col justify-between gap-2.5 sm:gap-3"
               >
                 <div className="space-y-3">
                   <div className="relative aspect-square rounded-xl overflow-hidden bg-slate-900 border border-slate-700/60">

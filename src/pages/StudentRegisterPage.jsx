@@ -220,11 +220,11 @@ export function StudentRegisterPage({
   const allQuestionsAnswered = PERSONALITY_QUESTIONS.every((q) => Boolean(answers[q.id]));
 
   return (
-    <div className="max-w-xl mx-auto pb-14">
+    <div className="max-w-xl mx-auto pb-4">
       {/* Clean Minimal Stepper */}
-      <div className="flex items-center justify-center gap-2 mb-6">
+      <div className="flex items-center justify-center gap-1.5 sm:gap-2 mb-5">
         {[
-          { id: 'register', label: '1. البيانات والصورة' },
+          { id: 'register', label: '1. البيانات' },
           { id: 'quiz', label: '2. شخصيتك' },
           { id: 'result', label: '3. جاهز' },
         ].map((item, idx) => {
@@ -234,9 +234,9 @@ export function StudentRegisterPage({
           return (
             <div
               key={item.id}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
+              className={`px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-bold border transition-all ${
                 active
-                  ? 'bg-indigo-500/20 text-indigo-200 border-indigo-400/50'
+                  ? 'bg-indigo-500/20 text-indigo-200 border-indigo-400/50 scale-105'
                   : done
                     ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35'
                     : 'bg-slate-900/60 text-slate-500 border-slate-800'
@@ -252,7 +252,7 @@ export function StudentRegisterPage({
       {step === 'register' && (
         <form
           onSubmit={handleContinueToQuiz}
-          className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6 animate-fade-up"
+          className="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-8 space-y-5 animate-fade-up"
         >
           <div className="text-center space-y-1.5">
             <h1 className="text-2xl sm:text-3xl font-black text-white">
@@ -290,9 +290,9 @@ export function StudentRegisterPage({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-2.5">
-              <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold transition cursor-pointer">
-                <Camera className="w-4 h-4" />
+            <div className="grid grid-cols-2 sm:flex items-center justify-center gap-2.5">
+              <label className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold active:scale-95 transition cursor-pointer">
+                <Camera className="w-4 h-4 shrink-0" />
                 <span>تصوير سيلفي</span>
                 <input
                   type="file"
@@ -303,9 +303,9 @@ export function StudentRegisterPage({
                 />
               </label>
 
-              <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition cursor-pointer">
-                <ImagePlus className="w-4 h-4 text-cyan-400" />
-                <span>اختيار من الجهاز</span>
+              <label className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold active:scale-95 transition cursor-pointer">
+                <ImagePlus className="w-4 h-4 text-cyan-400 shrink-0" />
+                <span>من الجهاز</span>
                 <input
                   type="file"
                   accept="image/*"

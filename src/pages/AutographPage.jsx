@@ -217,12 +217,12 @@ export function AutographPage({
   }
 
   return (
-    <div className="space-y-6 pb-14">
+    <div className="space-y-5 sm:space-y-6 pb-4">
       {/* Header + Sub-tabs (Send to Group vs My Private Inbox) */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3.5">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 text-xs font-bold text-indigo-300">
-            <StickyNote className="w-4 h-4" />
+          <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-indigo-300">
+            <StickyNote className="w-4 h-4 shrink-0" />
             <span className="font-brand">{displayGroup}</span>
             <span className="text-slate-600">·</span>
             <span className="inline-flex items-center gap-1 text-emerald-300">
@@ -230,34 +230,34 @@ export function AutographPage({
               <span>رسائل كل شخص خاصة بيه هو بس</span>
             </span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-black text-white">دفتر الأوتوجراف</h1>
+          <h1 className="text-2xl sm:text-4xl font-black text-white">دفتر الأوتوجراف</h1>
         </div>
 
-        {/* View Switcher */}
-        <div className="flex items-center gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800 self-start md:self-auto">
+        {/* View Switcher (Full width segmented control on mobile!) */}
+        <div className="grid grid-cols-2 md:flex items-center gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800 w-full md:w-auto">
           <button
             type="button"
             onClick={() => setActiveView('members')}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
+            className={`flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-bold active:scale-95 transition cursor-pointer ${
               activeView === 'members'
                 ? 'bg-indigo-500 text-white shadow-sm'
                 : 'text-slate-400 hover:text-white hover:bg-slate-800'
             }`}
           >
-            <Users className="w-3.5 h-3.5" />
+            <Users className="w-3.5 h-3.5 shrink-0" />
             <span>أعضاء الجروب ({students.length})</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveView('inbox')}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
+            className={`flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs font-bold active:scale-95 transition cursor-pointer ${
               activeView === 'inbox'
                 ? 'bg-indigo-500 text-white shadow-sm'
                 : 'text-slate-400 hover:text-white hover:bg-slate-800'
             }`}
           >
-            <Inbox className="w-3.5 h-3.5" />
+            <Inbox className="w-3.5 h-3.5 shrink-0" />
             <span>رسائلي الخاصة</span>
             {currentMember && (
               <span className="px-1.5 py-0.5 rounded-full bg-white/15 text-[10px] font-black">
@@ -397,13 +397,14 @@ export function AutographPage({
                   </p>
                 </div>
               ) : (
-                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {myNotes.map((note) => {
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+                  {myNotes.map((note, idx) => {
                     const style = getStickyColor(note.note_color);
                     return (
                       <div
                         key={note.id}
-                        className={`sticky-modern rounded-2xl border p-5 flex flex-col justify-between gap-4 ${style.cardClass}`}
+                        style={{ '--i': idx }}
+                        className={`sticky-modern animate-stagger rounded-2xl border p-4 sm:p-5 flex flex-col justify-between gap-4 ${style.cardClass}`}
                       >
                         <p className="text-sm sm:text-[15px] leading-relaxed whitespace-pre-line font-medium">
                           {note.message}
@@ -468,8 +469,8 @@ export function AutographPage({
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {filteredStudents.map((st) => {
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5">
+              {filteredStudents.map((st, idx) => {
                 const isMe = Boolean(currentMember?.id && st.id === currentMember.id);
                 const photo =
                   st.caricature_mode === 'ai'
@@ -481,7 +482,8 @@ export function AutographPage({
                     key={st.id}
                     type="button"
                     onClick={() => handleCardClick(st)}
-                    className="glass-card rounded-2xl p-5 text-right cursor-pointer group flex flex-col justify-between gap-4"
+                    style={{ '--i': idx }}
+                    className="glass-card animate-stagger rounded-2xl p-4 sm:p-5 text-right cursor-pointer group flex flex-col justify-between gap-3.5"
                   >
                     <div className="flex items-center gap-4">
                       <div className="w-16 h-16 rounded-2xl overflow-hidden bg-slate-900 border border-slate-700 shrink-0">
