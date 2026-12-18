@@ -1,5 +1,10 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
+const OPENROUTER_IMAGE_MODELS = [
+  'google/gemini-2.5-flash-image',
+  'google/gemini-3.1-flash-image-preview',
+];
+
 const GEMINI_MODELS = [
   'gemini-2.5-flash-image',
   'gemini-3.1-flash-image',
@@ -350,6 +355,70 @@ async function callDirectGeminiImage(base64Data, mimeType, personality) {
   return null;
 }
 
+async function callOpenRouterCaricature(photoDataUrl, personality) {
+  const apiKey = import.meta.env.VITE_OPENROUTER_API_KEY;
+  if (!apiKey) return null;
+
+  const prompt = [
+    'Transform the person in this photo into a joyful, expressive, high-quality humorous caricature portrait (vibrant Pixar-meets-editorial illustration style).',
+    'MOST IMPORTANT RULE: Strongly preserve the person\'s real facial identity and recognizable features (face shape, eyes, eyebrows, nose, smile, skin tone, hair or hijab, glasses if worn) so that classmates immediately recognize who this person is!',
+    'Keep caricature exaggeration gentle, flattering, and fun — never distorted or unrecognizable.',
+    `Personality vibe to express visually ("${personality?.title || 'Fun Student'}"): ${personality?.visualPrompt || 'cheerful energetic Front-End developer student, modern vibrant lighting'}`,
+    'Square portrait framing (1:1), vibrant modern dark-studio/colorful lighting, expressive background. Do NOT include any text, letters, or watermarks in the image.',
+  ].join('\n');
+
+  for (const model of OPENROUTER_IMAGE_MODELS) {
+    try {
+      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+          'HTTP-Referer': typeof window !== 'undefined' ? window.location.origin : 'https://group-476.vercel.app',
+          'X-Title': 'Front-476 Memories',
+        },
+        body: JSON.stringify({
+          model,
+          modalities: ['image', 'text'],
+          messages: [
+            {
+              role: 'user',
+              content: [
+                { type: 'text', text: prompt },
+                { type: 'image_url', image_url: { url: photoDataUrl } },
+              ],
+            },
+          ],
+        }),
+      });
+
+      if (!res.ok) {
+        console.warn(`OpenRouter ${model} HTTP ${res.status}`);
+        continue;
+      }
+
+      const data = await res.json();
+      const msg = data?.choices?.[0]?.message;
+
+      // Standard OpenRouter image response format: message.images[0].image_url.url
+      const fromImages =
+        msg?.images?.[0]?.image_url?.url ||
+        msg?.images?.[0]?.url ||
+        (typeof msg?.images?.[0] === 'string' ? msg.images[0] : null);
+      if (fromImages) return fromImages;
+
+      // Alternative multimodal content array format
+      if (Array.isArray(msg?.content)) {
+        const imgPart = msg.content.find((p) => p?.type === 'image_url' && p?.image_url?.url);
+        if (imgPart?.image_url?.url) return imgPart.image_url.url;
+      }
+    } catch (err) {
+      console.warn(`OpenRouter ${model} error:`, err);
+    }
+  }
+  return null;
+}
+
 async function callColabServer(base64Data, personality) {
   const colabUrl = (import.meta.env.VITE_COLAB_API_URL || '').replace(/\/+$/, '');
   if (!colabUrl) return null;
@@ -379,17 +448,26 @@ async function callColabServer(base64Data, personality) {
 
 /**
  * Generates a caricature merging the student's real photo with their personality answers:
- * 1) Tries Google Colab Free GPU Server (`VITE_COLAB_API_URL`) if configured!
- * 2) Tries Supabase Edge Function `generate-caricature` (production secure AI).
- * 3) Tries direct `VITE_GEMINI_API_KEY` if provided in local `.env`.
- * 4) Falls back to our built-in Cel-Shaded Comic Caricature Canvas Engine.
+ * 1) Tries OpenRouter Nano Banana (`google/gemini-2.5-flash-image`) if `VITE_OPENROUTER_API_KEY` is set!
+ * 2) Tries Google Colab Free GPU Server (`VITE_COLAB_API_URL`) if configured.
+ * 3) Tries Supabase Edge Function `generate-caricature` (production secure AI).
+ * 4) Tries direct `VITE_GEMINI_API_KEY` if provided.
+ * 5) Falls back to our built-in Cel-Shaded Comic Caricature Canvas Engine.
  */
 export async function generateCaricature({ photoDataUrl, studentName, personality }) {
   const [header, base64Data] = photoDataUrl.split(',');
   const mimeMatch = header?.match(/data:(.*?);base64/);
   const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
 
-  // 1. Free Google Colab GPU Server (if configured)
+  // 1. OpenRouter Nano Banana (google/gemini-2.5-flash-image)
+  if (photoDataUrl && import.meta.env.VITE_OPENROUTER_API_KEY) {
+    const orImg = await callOpenRouterCaricature(photoDataUrl, personality);
+    if (orImg) {
+      return { dataUrl: orImg, mode: 'ai' };
+    }
+  }
+
+  // 2. Free Google Colab GPU Server (if configured)
   if (base64Data && import.meta.env.VITE_COLAB_API_URL) {
     const colabImg = await callColabServer(base64Data, personality);
     if (colabImg) {
