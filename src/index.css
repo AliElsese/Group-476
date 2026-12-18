@@ -90,14 +90,14 @@
   animation: ambient-breathe 9s ease-in-out infinite;
 }
 
-/* Smooth Page Transition */
+/* Smooth Page Transition (no `forwards` so transform clears and never traps fixed modals!) */
 @keyframes page-enter {
-  0% { opacity: 0; transform: translateY(12px); }
-  100% { opacity: 1; transform: translateY(0); }
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: none; }
 }
 
 .animate-page-enter {
-  animation: page-enter 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: page-enter 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Staggered Card Reveal */

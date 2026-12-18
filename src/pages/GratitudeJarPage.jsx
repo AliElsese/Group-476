@@ -820,10 +820,10 @@ export function GratitudeJarPage({ groupCode, currentMember }) {
 
       {/* Drop Note Modal (Unified Clean Input — Random Color Assigned in Jar!) */}
       {showDropModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3.5 sm:p-4 overflow-y-auto">
           <form
             onSubmit={handleDropSubmit}
-            className="glass-panel rounded-3xl max-w-md w-full p-6 space-y-5 animate-fade-up"
+            className="glass-panel rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4 sm:space-y-5 animate-fade-up my-auto"
           >
             <div className="flex items-center justify-between">
               <div>

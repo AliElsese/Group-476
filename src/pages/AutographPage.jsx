@@ -554,10 +554,10 @@ export function AutographPage({
 
       {/* SEND-ONLY MODAL FOR OTHER MEMBERS (Never shows their received notes!) */}
       {selectedRecipient && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-[60] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3.5 sm:p-4 overflow-y-auto">
           <form
             onSubmit={handleSendStickyNote}
-            className="glass-panel rounded-3xl max-w-lg w-full p-6 space-y-5 animate-fade-up"
+            className="glass-panel rounded-3xl max-w-lg w-full p-5 sm:p-6 space-y-4 sm:space-y-5 animate-fade-up my-auto"
           >
             {/* Header */}
             <div className="flex items-center justify-between gap-3">
@@ -581,11 +581,11 @@ export function AutographPage({
                   )}
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-lg font-extrabold text-white truncate">
+                  <h2 className="text-base sm:text-lg font-extrabold text-white leading-snug">
                     ابعت Sticky Note لـ {selectedRecipient.name}
                   </h2>
-                  <p className="text-[11px] text-slate-400 flex items-center gap-1">
-                    <Lock className="w-3 h-3 text-emerald-400" />
+                  <p className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
+                    <Lock className="w-3 h-3 text-emerald-400 shrink-0" />
                     <span>الرسالة هتظهر لـ {selectedRecipient.name} هو بس</span>
                   </p>
                 </div>
@@ -612,9 +612,9 @@ export function AutographPage({
                 getStickyColor(noteColor).cardClass
               }`}
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col items-start gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-xs font-bold text-slate-200">اختار لون الـ Sticky Note</span>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2.5">
                   {STICKY_COLORS.map((c) => (
                     <button
                       key={c.id}

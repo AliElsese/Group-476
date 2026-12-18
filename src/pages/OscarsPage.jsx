@@ -1139,7 +1139,7 @@ export function OscarsPage({ groupCode, currentMember }) {
 
       {/* HOST PIN UNLOCK MODAL (Zero hints!) */}
       {showHostModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
           <form
             onSubmit={handleUnlockHost}
             className="glass-panel rounded-3xl max-w-sm w-full p-6 space-y-4 animate-fade-up text-center"
@@ -1185,7 +1185,7 @@ export function OscarsPage({ groupCode, currentMember }) {
 
       {/* LIVE 3.. 2.. 1 VICTORY CELEBRATION OVERLAY (Single Winner OR Co-Winners!) */}
       {liveReveal && (
-        <div className="fixed inset-0 z-50 bg-[#050811]/95 backdrop-blur-xl flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-[60] bg-[#050811]/95 backdrop-blur-xl flex items-center justify-center p-4 overflow-y-auto">
           {liveReveal.phase === 'countdown' ? (
             <div className="text-center space-y-5 animate-fade-up">
               <div className="text-6xl">{liveReveal.emoji}</div>

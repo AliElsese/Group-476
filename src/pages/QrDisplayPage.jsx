@@ -63,9 +63,9 @@ export function QrDisplayPage({
         <div className="absolute -top-24 -left-24 w-64 h-64 rounded-full bg-indigo-500/15 blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -right-24 w-64 h-64 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />
 
-        <div className="relative grid lg:grid-cols-12 gap-8 items-center">
+        <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
           {/* Info & Controls */}
-          <div className="lg:col-span-7 space-y-5 text-right">
+          <div className="min-w-0 lg:col-span-7 space-y-4 sm:space-y-5 text-right">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-xs font-bold">
                 <QrCode className="w-3.5 h-3.5" />
@@ -88,7 +88,7 @@ export function QrDisplayPage({
             <div>
               <h1 className="text-2xl sm:text-5xl font-black tracking-tight text-white leading-tight">
                 امسح الكود وانضم لـ{' '}
-                <span className="font-brand text-transparent bg-clip-text bg-gradient-to-l from-indigo-400 via-cyan-300 to-rose-400">
+                <span className="font-brand whitespace-nowrap text-transparent bg-clip-text bg-gradient-to-l from-indigo-400 via-cyan-300 to-rose-400">
                   {displayGroup}
                 </span>
               </h1>
@@ -98,9 +98,9 @@ export function QrDisplayPage({
             </div>
 
             {/* Group Code Input & Actions */}
-            <div className="rounded-2xl bg-slate-900/70 border border-slate-700/60 p-3.5 sm:p-4 space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-end gap-3">
-                <div className="flex-1">
+            <div className="min-w-0 rounded-2xl bg-slate-900/70 border border-slate-700/60 p-3.5 sm:p-4 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-end gap-3 min-w-0">
+                <div className="flex-1 min-w-0">
                   <label className="block text-xs font-bold text-slate-400 mb-1.5">
                     كود الجروب (Group Code)
                   </label>
@@ -145,7 +145,7 @@ export function QrDisplayPage({
               </div>
 
               <div
-                className="text-[11px] font-mono text-slate-400 truncate bg-slate-950/60 px-3 py-1.5 rounded-lg border border-slate-800 text-left"
+                className="w-full max-w-full text-[11px] font-mono text-slate-400 truncate bg-slate-950/60 px-3 py-1.5 rounded-lg border border-slate-800 text-left overflow-hidden"
                 dir="ltr"
               >
                 {registrationUrl}
@@ -154,7 +154,7 @@ export function QrDisplayPage({
           </div>
 
           {/* Crisp Modern QR Card */}
-          <div className="lg:col-span-5 flex flex-col items-center justify-center">
+          <div className="min-w-0 lg:col-span-5 flex flex-col items-center justify-center">
             <div className="p-4 sm:p-6 rounded-3xl bg-white shadow-2xl shadow-indigo-500/15 flex flex-col items-center gap-3 animate-gentle-float max-w-full">
               <QRCodeSVG
                 value={registrationUrl}
