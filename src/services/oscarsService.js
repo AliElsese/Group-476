@@ -1,6 +1,6 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
-const LOCAL_OSCARS_KEY = 'memories_oscars_v1';
+const LOCAL_OSCARS_KEY = 'memories_oscars_v2';
 
 export const DEFAULT_FRONTEND_AWARDS = [
   {
@@ -47,6 +47,16 @@ export const DEFAULT_FRONTEND_AWARDS = [
   },
 ];
 
+function defaultCeremonyObj(cleanGroup) {
+  return {
+    group_code: cleanGroup,
+    voting_open: true,
+    host_pin: '10496',
+    active_category_id: null,
+    display_mode: 'race', // 'race' | 'suspense'
+  };
+}
+
 function loadLocalOscars(groupCode) {
   const cleanGroup = (groupCode || '').trim().toUpperCase();
   try {
@@ -54,7 +64,7 @@ function loadLocalOscars(groupCode) {
     const all = raw ? JSON.parse(raw) : {};
     if (!all[cleanGroup]) {
       all[cleanGroup] = {
-        ceremony: { group_code: cleanGroup, voting_open: true, host_pin: '10496' },
+        ceremony: defaultCeremonyObj(cleanGroup),
         categories: DEFAULT_FRONTEND_AWARDS.map((a, idx) => ({
           ...a,
           id: `cat-${cleanGroup}-${idx + 1}`,
@@ -69,7 +79,7 @@ function loadLocalOscars(groupCode) {
     return all[cleanGroup];
   } catch {
     return {
-      ceremony: { group_code: cleanGroup, voting_open: true, host_pin: '10496' },
+      ceremony: defaultCeremonyObj(cleanGroup),
       categories: [],
       votes: [],
     };
@@ -93,7 +103,7 @@ export const oscarsService = {
     const cleanGroup = (groupCode || '').trim().toUpperCase();
     if (!cleanGroup) {
       return {
-        ceremony: { group_code: '', voting_open: true, host_pin: '10496' },
+        ceremony: defaultCeremonyObj(''),
         categories: [],
         votes: [],
       };
@@ -124,7 +134,6 @@ export const oscarsService = {
       let categories = catsRes.data || [];
       let ceremony = ceremonyRes.data;
 
-      // Auto-seed the 7 Front-End awards on first visit for this group
       if (categories.length === 0) {
         const seedRows = DEFAULT_FRONTEND_AWARDS.map((a) => ({
           group_code: cleanGroup,
@@ -142,17 +151,15 @@ export const oscarsService = {
       }
 
       if (!ceremony) {
-        const defaultCeremony = {
-          group_code: cleanGroup,
-          voting_open: true,
-          host_pin: '10496',
-        };
+        const initial = defaultCeremonyObj(cleanGroup);
         const { data: created } = await supabase
           .from('award_ceremony')
-          .upsert(defaultCeremony)
+          .upsert({ group_code: cleanGroup, voting_open: true, host_pin: '10496' })
           .select()
           .single();
-        ceremony = created || defaultCeremony;
+        ceremony = { ...initial, ...(created || {}) };
+      } else {
+        ceremony = { ...defaultCeremonyObj(cleanGroup), ...ceremony };
       }
 
       return {
@@ -254,22 +261,6 @@ export const oscarsService = {
     return null;
   },
 
-  async setAllRevealed(groupCode, isRevealed) {
-    const cleanGroup = (groupCode || '').trim().toUpperCase();
-    if (isSupabaseConfigured && supabase) {
-      const { error } = await supabase
-        .from('award_categories')
-        .update({ is_revealed: isRevealed })
-        .eq('group_code', cleanGroup);
-      if (error) throw error;
-      return;
-    }
-
-    const state = loadLocalOscars(cleanGroup);
-    state.categories = state.categories.map((c) => ({ ...c, is_revealed: isRevealed }));
-    saveLocalOscars(cleanGroup, state);
-  },
-
   async deleteCategory(groupCode, categoryId) {
     const cleanGroup = (groupCode || '').trim().toUpperCase();
     if (isSupabaseConfigured && supabase) {
@@ -309,17 +300,38 @@ export const oscarsService = {
     return state.ceremony;
   },
 
-  connectCeremonyRoom(groupCode, { onDbChange, onBroadcastEvent }) {
+  /**
+   * Connect to the Live Oscars Ceremony Room:
+   * - Realtime Presence tracks everyone inside the ceremony room
+   * - Postgres Changes sync active award, mode, votes, and revealed winners
+   * - Broadcast sends synchronized 3..2..1 countdown & victory celebration!
+   */
+  connectCeremonyRoom(groupCode, { selfMember, voterIdentifier, onDbChange, onBroadcastEvent, onPresenceChange }) {
     const cleanGroup = (groupCode || '').trim().toUpperCase();
     if (!cleanGroup) {
       return { broadcast: () => {}, disconnect: () => {} };
     }
 
+    const presenceKey = selfMember?.id || voterIdentifier || `guest-${Math.random().toString(36).slice(2, 8)}`;
+    const selfPayload = {
+      id: presenceKey,
+      voterIdentifier: voterIdentifier || presenceKey,
+      name: selfMember?.name || 'عضو في القاعة',
+      photo:
+        selfMember?.caricature_mode === 'ai'
+          ? selfMember?.caricature_photo_url
+          : selfMember?.original_photo_url || selfMember?.caricature_photo_url || '',
+      joinedAt: new Date().toISOString(),
+    };
+
     if (isSupabaseConfigured && supabase) {
       const client = supabase;
       const channel = client
-        .channel(`oscars-ceremony-${cleanGroup}`, {
-          config: { broadcast: { self: false } },
+        .channel(`oscars-ceremony-room-${cleanGroup}`, {
+          config: {
+            broadcast: { self: false },
+            presence: { key: presenceKey },
+          },
         })
         .on(
           'postgres_changes',
@@ -339,7 +351,22 @@ export const oscarsService = {
         .on('broadcast', { event: 'oscar_event' }, ({ payload }) => {
           if (payload) onBroadcastEvent?.(payload);
         })
-        .subscribe();
+        .on('presence', { event: 'sync' }, () => {
+          const state = channel.presenceState();
+          const uniqueMap = new Map();
+          Object.values(state).forEach((presences) => {
+            if (Array.isArray(presences) && presences.length > 0) {
+              const latest = presences[presences.length - 1];
+              if (latest?.id) uniqueMap.set(latest.id, latest);
+            }
+          });
+          onPresenceChange?.(Array.from(uniqueMap.values()));
+        })
+        .subscribe(async (status) => {
+          if (status === 'SUBSCRIBED') {
+            await channel.track(selfPayload);
+          }
+        });
 
       return {
         broadcast: (payload) => {
@@ -353,6 +380,7 @@ export const oscarsService = {
       };
     }
 
+    onPresenceChange?.([selfPayload]);
     const handler = (e) => {
       if (e.key === LOCAL_OSCARS_KEY) onDbChange?.();
     };

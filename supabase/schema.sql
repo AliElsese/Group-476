@@ -131,6 +131,8 @@ create table if not exists public.award_ceremony (
   group_code text primary key,
   voting_open boolean not null default true,
   host_pin text not null default '10496',
+  active_category_id uuid references public.award_categories(id) on delete set null,
+  display_mode text not null default 'race',
   updated_at timestamptz not null default now()
 );
 

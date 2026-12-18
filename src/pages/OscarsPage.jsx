@@ -3,19 +3,23 @@ import confetti from 'canvas-confetti';
 import {
   AlertTriangle,
   Award,
+  Check,
   CheckCircle2,
   Crown,
   Download,
-  Eye,
   EyeOff,
+  Flame,
   Loader2,
   Lock,
+  Play,
   Plus,
+  Radio,
   Settings,
   Sparkles,
   Trash2,
   Trophy,
   Unlock,
+  Users,
   Vote,
   X,
 } from 'lucide-react';
@@ -33,26 +37,65 @@ function getOrCreateVoterId() {
   return created;
 }
 
+function getStudentPhoto(st) {
+  if (!st) return '';
+  return st.caricature_mode === 'ai'
+    ? st.caricature_photo_url
+    : st.original_photo_url || st.caricature_photo_url || '';
+}
+
+const PODIUM_STYLES = [
+  {
+    medal: '🥇',
+    label: 'المركز الأول',
+    barGradient: 'from-amber-400 via-yellow-300 to-amber-500',
+    border: 'border-amber-400/60',
+    bg: 'bg-amber-400/10',
+    text: 'text-amber-300',
+  },
+  {
+    medal: '🥈',
+    label: 'المركز الثاني',
+    barGradient: 'from-slate-300 via-slate-200 to-slate-400',
+    border: 'border-slate-400/40',
+    bg: 'bg-slate-400/10',
+    text: 'text-slate-200',
+  },
+  {
+    medal: '🥉',
+    label: 'المركز الثالث',
+    barGradient: 'from-orange-400 via-amber-500 to-orange-600',
+    border: 'border-orange-400/40',
+    bg: 'bg-orange-400/10',
+    text: 'text-orange-300',
+  },
+];
+
 export function OscarsPage({ groupCode, currentMember }) {
   const [students, setStudents] = useState([]);
   const [categories, setCategories] = useState([]);
   const [votes, setVotes] = useState([]);
-  const [ceremony, setCeremony] = useState({ voting_open: true, host_pin: '10496' });
+  const [ceremony, setCeremony] = useState({
+    voting_open: true,
+    host_pin: '10496',
+    active_category_id: null,
+    display_mode: 'race',
+  });
+  const [onlineMembers, setOnlineMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [dbWarning, setDbWarning] = useState('');
 
-  // Voting UI state
-  const [pickingCategoryId, setPickingCategoryId] = useState(null);
-  const [busyVoteCatId, setBusyVoteCatId] = useState(null);
+  // Voting state
+  const [busyVoting, setBusyVoting] = useState(false);
 
-  // Certificate modal state
+  // Certificate modal
   const [certificate, setCertificate] = useState(null);
 
-  // Live 3.. 2.. 1 Reveal Ceremony Overlay
+  // Live 3.. 2.. 1 Victory Overlay (supports single winner OR co-winners!)
   const [liveReveal, setLiveReveal] = useState(null);
-  // { phase: 'countdown' | 'winner', count: 3|2|1, title, emoji, description, winnerName, winnerPhoto, votesCount }
+  // { phase: 'countdown' | 'winner', count: 3|2|1, title, emoji, description, winners: [{name, photo, count}] }
 
-  // Host Controls (PIN protected)
+  // Host Controls (PIN protected — zero hints!)
   const [showHostModal, setShowHostModal] = useState(false);
   const [hostUnlocked, setHostUnlocked] = useState(false);
   const [pinInput, setPinInput] = useState('');
@@ -78,7 +121,7 @@ export function OscarsPage({ groupCode, currentMember }) {
         oscarsService.fetchAll(displayGroup).catch((err) => {
           console.warn('Oscars tables warning:', err);
           setDbWarning(
-            'جداول الأوسكار (award_categories / award_votes / award_ceremony) لسه متعملتش في Supabase — شغّل كود SQL الخاص بيها في SQL Editor.'
+            'تأكد من تشغيل تحديث جداول الأوسكار في Supabase SQL Editor عشان العرض اللايف يشتغل بكامل ميزاته.'
           );
           return null;
         }),
@@ -96,55 +139,84 @@ export function OscarsPage({ groupCode, currentMember }) {
     }
   }, [displayGroup]);
 
-  const triggerCountdownOverlay = useCallback((payload) => {
-    setLiveReveal({ ...payload, phase: 'countdown', count: 3 });
-
+  const fireVictoryConfetti = useCallback(() => {
+    confetti({
+      particleCount: 110,
+      spread: 95,
+      origin: { y: 0.55 },
+      colors: ['#FBBF24', '#F59E0B', '#FEF08A', '#818CF8', '#22D3EE'],
+    });
     setTimeout(() => {
-      setLiveReveal((prev) => (prev ? { ...prev, count: 2 } : null));
-    }, 850);
-
-    setTimeout(() => {
-      setLiveReveal((prev) => (prev ? { ...prev, count: 1 } : null));
-    }, 1700);
-
-    setTimeout(() => {
-      setLiveReveal((prev) => (prev ? { ...prev, phase: 'winner' } : null));
       confetti({
-        particleCount: 110,
-        spread: 95,
-        origin: { y: 0.55 },
-        colors: ['#FBBF24', '#F59E0B', '#FEF08A', '#818CF8', '#22D3EE'],
+        particleCount: 70,
+        spread: 115,
+        origin: { y: 0.45 },
+        colors: ['#FBBF24', '#FB7185', '#34D399', '#818CF8'],
       });
-    }, 2550);
+    }, 350);
   }, []);
+
+  const triggerCountdownOverlay = useCallback(
+    (payload) => {
+      setLiveReveal({ ...payload, phase: 'countdown', count: 3 });
+
+      setTimeout(() => {
+        setLiveReveal((prev) => (prev ? { ...prev, count: 2 } : null));
+      }, 850);
+
+      setTimeout(() => {
+        setLiveReveal((prev) => (prev ? { ...prev, count: 1 } : null));
+      }, 1700);
+
+      setTimeout(() => {
+        setLiveReveal((prev) => (prev ? { ...prev, phase: 'winner' } : null));
+        fireVictoryConfetti();
+      }, 2550);
+    },
+    [fireVictoryConfetti]
+  );
 
   useEffect(() => {
     loadAll();
 
     const room = oscarsService.connectCeremonyRoom(displayGroup, {
+      selfMember: currentMember,
+      voterIdentifier,
       onDbChange: () => {
         loadAll();
+      },
+      onPresenceChange: (members) => {
+        setOnlineMembers(members);
       },
       onBroadcastEvent: (evt) => {
         if (evt.type === 'reveal_countdown') {
           triggerCountdownOverlay(evt);
           setTimeout(() => loadAll(), 2600);
+        } else if (evt.type === 'stage_change') {
+          setCeremony((prev) => ({
+            ...prev,
+            active_category_id: evt.activeCategoryId,
+            display_mode: evt.displayMode || prev.display_mode,
+            voting_open: evt.votingOpen ?? prev.voting_open,
+          }));
+          loadAll();
         }
       },
     });
 
     roomRef.current = room;
     return () => room.disconnect();
-  }, [displayGroup, loadAll, triggerCountdownOverlay]);
+  }, [displayGroup, currentMember, voterIdentifier, loadAll, triggerCountdownOverlay]);
 
-  const getLeaderboard = useCallback(
+  // Compute leaderboard + Co-Winners (if tied for 1st!) for any category
+  const getCategoryStats = useCallback(
     (categoryId) => {
       const catVotes = votes.filter((v) => v.category_id === categoryId);
       const counts = new Map();
       for (const v of catVotes) {
         counts.set(v.nominee_student_id, (counts.get(v.nominee_student_id) || 0) + 1);
       }
-      const list = Array.from(counts.entries())
+      const leaderboard = Array.from(counts.entries())
         .map(([studentId, count]) => ({
           student: students.find((s) => s.id === studentId),
           count,
@@ -152,27 +224,73 @@ export function OscarsPage({ groupCode, currentMember }) {
         .filter((x) => Boolean(x.student))
         .sort((a, b) => b.count - a.count);
 
-      return { totalVotes: catVotes.length, leaderboard: list, winner: list[0] || null };
+      const topCount = leaderboard[0]?.count || 0;
+      const winners =
+        topCount > 0 ? leaderboard.filter((entry) => entry.count === topCount) : [];
+
+      const voterSet = new Set(catVotes.map((v) => v.voter_identifier));
+
+      return {
+        totalVotes: catVotes.length,
+        leaderboard,
+        top3: leaderboard.slice(0, 3),
+        winners,
+        topCount,
+        voterSet,
+      };
     },
     [votes, students]
   );
 
-  const handleCastVote = async (categoryId, studentId) => {
-    if (!ceremony.voting_open) return;
-    setBusyVoteCatId(categoryId);
+  const activeCategory = useMemo(
+    () => categories.find((c) => c.id === ceremony.active_category_id) || null,
+    [categories, ceremony.active_category_id]
+  );
+
+  const activeStats = useMemo(
+    () => (activeCategory ? getCategoryStats(activeCategory.id) : null),
+    [activeCategory, getCategoryStats]
+  );
+
+  const myActiveVote = useMemo(() => {
+    if (!activeCategory) return null;
+    return (
+      votes.find(
+        (v) => v.category_id === activeCategory.id && v.voter_identifier === voterIdentifier
+      ) || null
+    );
+  }, [activeCategory, votes, voterIdentifier]);
+
+  const revealedCategories = useMemo(
+    () => categories.filter((c) => c.is_revealed),
+    [categories]
+  );
+
+  // Count how many online members have already voted for the active live award
+  const onlineVotedCount = useMemo(() => {
+    if (!activeStats) return 0;
+    return onlineMembers.filter(
+      (m) =>
+        activeStats.voterSet.has(m.voterIdentifier) ||
+        activeStats.voterSet.has(`member:${m.id}`)
+    ).length;
+  }, [onlineMembers, activeStats]);
+
+  const handleCastVote = async (studentId) => {
+    if (!activeCategory || !ceremony.voting_open || activeCategory.is_revealed) return;
+    setBusyVoting(true);
     try {
       await oscarsService.castVote({
         groupCode: displayGroup,
-        categoryId,
+        categoryId: activeCategory.id,
         nomineeStudentId: studentId,
         voterIdentifier,
       });
-      setPickingCategoryId(null);
       await loadAll();
     } catch (err) {
       alert(err?.message || 'تعذر تسجيل الصوت.');
     } finally {
-      setBusyVoteCatId(null);
+      setBusyVoting(false);
     }
   };
 
@@ -188,49 +306,115 @@ export function OscarsPage({ groupCode, currentMember }) {
     }
   };
 
-  const handleToggleVoting = async () => {
-    const next = !ceremony.voting_open;
-    await oscarsService.updateCeremony(displayGroup, {
-      voting_open: next,
+  // Host: Launch a specific award onto the Live Stage in chosen mode ('race' or 'suspense')
+  const handleLaunchAward = async (categoryId, mode = ceremony.display_mode || 'race') => {
+    const nextState = {
+      active_category_id: categoryId,
+      display_mode: mode,
+      voting_open: true,
       host_pin: ceremony.host_pin || '10496',
+    };
+    setCeremony((prev) => ({ ...prev, ...nextState }));
+    roomRef.current?.broadcast({
+      type: 'stage_change',
+      activeCategoryId: categoryId,
+      displayMode: mode,
+      votingOpen: true,
     });
+    try {
+      await oscarsService.updateCeremony(displayGroup, nextState);
+      await loadAll();
+    } catch (err) {
+      console.warn('Update ceremony error:', err);
+      setDbWarning(
+        'تأكد من إضافة أعمدة active_category_id و display_mode في جدول award_ceremony على Supabase.'
+      );
+    }
+  };
+
+  const handleSwitchMode = async (mode) => {
+    const nextState = {
+      active_category_id: ceremony.active_category_id,
+      display_mode: mode,
+      voting_open: ceremony.voting_open,
+      host_pin: ceremony.host_pin || '10496',
+    };
+    setCeremony((prev) => ({ ...prev, display_mode: mode }));
+    roomRef.current?.broadcast({
+      type: 'stage_change',
+      activeCategoryId: ceremony.active_category_id,
+      displayMode: mode,
+      votingOpen: ceremony.voting_open,
+    });
+    try {
+      await oscarsService.updateCeremony(displayGroup, nextState);
+    } catch {
+      // handled gracefully
+    }
+  };
+
+  const handleToggleVoting = async () => {
+    const nextOpen = !ceremony.voting_open;
+    const nextState = {
+      active_category_id: ceremony.active_category_id,
+      display_mode: ceremony.display_mode || 'race',
+      voting_open: nextOpen,
+      host_pin: ceremony.host_pin || '10496',
+    };
+    setCeremony((prev) => ({ ...prev, voting_open: nextOpen }));
+    roomRef.current?.broadcast({
+      type: 'stage_change',
+      activeCategoryId: ceremony.active_category_id,
+      displayMode: ceremony.display_mode || 'race',
+      votingOpen: nextOpen,
+    });
+    await oscarsService.updateCeremony(displayGroup, nextState);
     await loadAll();
   };
 
-  const handleLiveRevealCategory = async (cat) => {
-    const { winner } = getLeaderboard(cat.id);
-    if (!winner) {
-      alert('لسه مفيش أصوات في اللقب ده عشان نكشف الفائز!');
+  // Host: Close voting for active award & trigger synchronized 3..2..1 Victory Reveal!
+  const handleAnnounceActiveWinner = async () => {
+    if (!activeCategory || !activeStats) return;
+    if (activeStats.winners.length === 0) {
+      alert('لسه مفيش أي أصوات اتسجلت في الجائزة دي!');
       return;
     }
 
-    const winnerPhoto =
-      winner.student.caricature_mode === 'ai'
-        ? winner.student.caricature_photo_url
-        : winner.student.original_photo_url || winner.student.caricature_photo_url || '';
+    const winnersPayload = activeStats.winners.map((w) => ({
+      id: w.student.id,
+      name: w.student.name,
+      photo: getStudentPhoto(w.student),
+      count: w.count,
+    }));
 
     const payload = {
       type: 'reveal_countdown',
-      categoryId: cat.id,
-      title: cat.title,
-      emoji: cat.emoji,
-      description: cat.description,
-      winnerName: winner.student.name,
-      winnerPhoto,
-      votesCount: winner.count,
+      categoryId: activeCategory.id,
+      title: activeCategory.title,
+      emoji: activeCategory.emoji,
+      description: activeCategory.description,
+      winners: winnersPayload,
     };
 
-    // Update DB so it stays revealed for everyone
-    await oscarsService.updateCategory(displayGroup, cat.id, { is_revealed: true });
-    // Trigger synchronized 3..2..1 countdown on everyone's screens!
+    // Close voting + mark category revealed in Supabase
+    await Promise.all([
+      oscarsService.updateCategory(displayGroup, activeCategory.id, { is_revealed: true }),
+      oscarsService.updateCeremony(displayGroup, {
+        active_category_id: activeCategory.id,
+        display_mode: ceremony.display_mode || 'race',
+        voting_open: false,
+        host_pin: ceremony.host_pin || '10496',
+      }),
+    ]);
+
     triggerCountdownOverlay(payload);
     roomRef.current?.broadcast(payload);
     setTimeout(() => loadAll(), 2600);
   };
 
-  const handleHideCategory = async (cat) => {
+  const handleReopenCategory = async (cat) => {
     await oscarsService.updateCategory(displayGroup, cat.id, { is_revealed: false });
-    await loadAll();
+    await handleLaunchAward(cat.id, ceremony.display_mode || 'race');
   };
 
   const handleAddCategory = async (e) => {
@@ -256,6 +440,14 @@ export function OscarsPage({ groupCode, currentMember }) {
 
   const handleDeleteCategory = async (cat) => {
     if (!confirm(`حذف لقب "${cat.title}"؟`)) return;
+    if (ceremony.active_category_id === cat.id) {
+      await oscarsService.updateCeremony(displayGroup, {
+        active_category_id: null,
+        display_mode: ceremony.display_mode || 'race',
+        voting_open: true,
+        host_pin: ceremony.host_pin || '10496',
+      });
+    }
     await oscarsService.deleteCategory(displayGroup, cat.id);
     await loadAll();
   };
@@ -264,72 +456,43 @@ export function OscarsPage({ groupCode, currentMember }) {
     return (
       <div className="py-24 flex flex-col items-center justify-center gap-3 text-slate-400">
         <Loader2 className="w-7 h-7 animate-spin text-amber-400" />
-        <p className="text-sm font-semibold">جاري تجهيز حفل جوائز الأوسكار...</p>
+        <p className="text-sm font-semibold">جاري دخول قاعة حفل الأوسكار...</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-7 pb-16">
-      {/* Header Banner */}
-      <section className="glass-panel rounded-3xl p-6 sm:p-8 relative overflow-hidden">
-        <div className="pointer-events-none absolute -top-20 -left-20 w-72 h-72 rounded-full bg-amber-400/15 blur-3xl" />
-
-        <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-300 text-xs font-extrabold">
-                <Trophy className="w-3.5 h-3.5" />
-                <span className="font-brand">{displayGroup} AWARDS</span>
-              </span>
-
-              <span
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${
-                  ceremony.voting_open
-                    ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
-                    : 'bg-rose-500/15 border-rose-400/35 text-rose-300'
-                }`}
-              >
-                {ceremony.voting_open ? (
-                  <>
-                    <Vote className="w-3.5 h-3.5" />
-                    <span>التصويت السري مفتوح الآن</span>
-                  </>
-                ) : (
-                  <>
-                    <Lock className="w-3.5 h-3.5" />
-                    <span>تم غلق التصويت</span>
-                  </>
-                )}
-              </span>
-
-              <span className="px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-400 text-xs font-semibold">
-                {votes.length} صوت إجمالي
-              </span>
-            </div>
-
-            <h1 className="text-3xl sm:text-4xl font-black text-white">
-              جوائز أوسكار الدفعة 🏆
-            </h1>
-            <p className="text-sm text-slate-400 max-w-2xl">
-              صوّت بسريّة تامة لزملائك في كل لقب — والنتائج هتفضل مخفية لحد لحظة الإعلان اللايف بعدّاد <strong className="text-amber-300">3.. 2.. 1</strong> وشهادة أوسكار PNG لكل فائز!
-            </p>
+    <div className="space-y-6 pb-16">
+      {/* TOP BAR: Ceremony Room Header + Host Button */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-extrabold">
+              <Radio className="w-3.5 h-3.5 animate-pulse" />
+              <span>قاعة حفل الأوسكار لايف</span>
+            </span>
+            <span className="px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-300 text-xs font-brand font-bold">
+              {displayGroup}
+            </span>
           </div>
-
-          <button
-            type="button"
-            onClick={() => (hostUnlocked ? setHostUnlocked(false) : setShowHostModal(true))}
-            className={`self-start md:self-auto flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-extrabold transition cursor-pointer ${
-              hostUnlocked
-                ? 'bg-amber-400/20 border-amber-400/50 text-amber-200'
-                : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700 text-slate-300'
-            }`}
-          >
-            {hostUnlocked ? <Unlock className="w-4 h-4" /> : <Settings className="w-4 h-4" />}
-            <span>{hostUnlocked ? 'إغلاق لوحة الإدارة' : 'إدارة الحفلة'}</span>
-          </button>
+          <h1 className="text-3xl sm:text-4xl font-black text-white">
+            جوائز أوسكار الدفعة 🏆
+          </h1>
         </div>
-      </section>
+
+        <button
+          type="button"
+          onClick={() => (hostUnlocked ? setHostUnlocked(false) : setShowHostModal(true))}
+          className={`self-start md:self-auto flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-extrabold transition cursor-pointer ${
+            hostUnlocked
+              ? 'bg-amber-400/20 border-amber-400/50 text-amber-200'
+              : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700 text-slate-300'
+          }`}
+        >
+          {hostUnlocked ? <Unlock className="w-4 h-4" /> : <Settings className="w-4 h-4" />}
+          <span>{hostUnlocked ? 'إغلاق لوحة الإدارة' : 'إدارة الحفلة'}</span>
+        </button>
+      </div>
 
       {dbWarning && (
         <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-400/35 text-amber-200 text-xs font-semibold flex items-start gap-2.5">
@@ -338,56 +501,211 @@ export function OscarsPage({ groupCode, currentMember }) {
         </div>
       )}
 
+      {/* LIVE CEREMONY ROOM PRESENCE BAR (with green ✓ voted indicator — without revealing who they voted for!) */}
+      <section className="glass-panel rounded-2xl px-4 py-3.5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs font-extrabold text-slate-200">
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400" />
+            </span>
+            <Users className="w-4 h-4 text-amber-400" />
+            <span>الموجودين في قاعة الحفل الآن ({onlineMembers.length})</span>
+          </div>
+
+          {activeCategory && activeStats && !activeCategory.is_revealed && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>
+                صوّت {onlineVotedCount} من {onlineMembers.length} في القاعة (إجمالي الأصوات: {activeStats.totalVotes})
+              </span>
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {onlineMembers.map((m) => {
+            const hasVotedActive = Boolean(
+              activeStats &&
+                (activeStats.voterSet.has(m.voterIdentifier) ||
+                  activeStats.voterSet.has(`member:${m.id}`))
+            );
+            return (
+              <div
+                key={m.id}
+                className={`flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-full border transition ${
+                  hasVotedActive
+                    ? 'bg-emerald-500/15 border-emerald-400/45'
+                    : 'bg-slate-900/80 border-slate-700/80'
+                }`}
+              >
+                <div className="relative w-7 h-7 rounded-full overflow-hidden bg-slate-800 border border-slate-600 shrink-0 flex items-center justify-center">
+                  {m.photo ? (
+                    <img src={m.photo} alt={m.name} className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-[10px] font-black text-indigo-300">
+                      {(m.name || '؟').slice(0, 2)}
+                    </span>
+                  )}
+                </div>
+                <span className="text-xs font-bold text-slate-100 max-w-[110px] truncate">
+                  {m.name}
+                </span>
+                {hasVotedActive && (
+                  <span
+                    title="صوّت للجائزة الحالية"
+                    className="w-4 h-4 rounded-full bg-emerald-400 text-slate-950 flex items-center justify-center shrink-0"
+                  >
+                    <Check className="w-3 h-3 stroke-[3]" />
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       {/* HOST CONTROL PANEL (When unlocked with PIN) */}
       {hostUnlocked && (
-        <section className="glass-panel rounded-3xl p-5 sm:p-6 border border-amber-400/40 space-y-5 animate-fade-up">
+        <section className="glass-panel rounded-3xl p-5 sm:p-6 border border-amber-400/45 space-y-5 animate-fade-up">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-amber-300 font-extrabold text-sm">
               <Crown className="w-4 h-4" />
-              <span>لوحة إدارة حفل الأوسكار (تظهر ليك أنت بس)</span>
+              <span>لوحة تحكم إدارة الحفل</span>
             </div>
 
+            {/* Live Mode Switcher (Race vs Suspense) */}
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleToggleVoting}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
-                  ceremony.voting_open
-                    ? 'bg-rose-500/15 border-rose-400/40 text-rose-200 hover:bg-rose-500/25'
-                    : 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/25'
-                }`}
-              >
-                {ceremony.voting_open ? 'غلق التصويت الآن 🔒' : 'فتح التصويت 🗳️'}
-              </button>
+              <div className="flex items-center gap-1 bg-slate-950/80 p-1 rounded-xl border border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => handleSwitchMode('race')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${
+                    ceremony.display_mode === 'race'
+                      ? 'bg-amber-400 text-slate-950'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Flame className="w-3.5 h-3.5" />
+                  <span>سباق لايف (Top 3)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSwitchMode('suspense')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${
+                    ceremony.display_mode === 'suspense'
+                      ? 'bg-indigo-500 text-white'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <EyeOff className="w-3.5 h-3.5" />
+                  <span>سري بالتشويق</span>
+                </button>
+              </div>
 
-              <button
-                type="button"
-                onClick={async () => {
-                  await oscarsService.setAllRevealed(displayGroup, true);
-                  await loadAll();
-                }}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400/15 border border-amber-400/40 text-amber-200 text-xs font-bold hover:bg-amber-400/25 cursor-pointer"
-              >
-                <Eye className="w-3.5 h-3.5" />
-                <span>كشف الكل</span>
-              </button>
+              {activeCategory && !activeCategory.is_revealed && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleToggleVoting}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
+                      ceremony.voting_open
+                        ? 'bg-rose-500/15 border-rose-400/40 text-rose-200 hover:bg-rose-500/25'
+                        : 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/25'
+                    }`}
+                  >
+                    {ceremony.voting_open ? 'غلق التصويت 🔒' : 'فتح التصويت 🗳️'}
+                  </button>
 
-              <button
-                type="button"
-                onClick={async () => {
-                  await oscarsService.setAllRevealed(displayGroup, false);
-                  await loadAll();
-                }}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold hover:bg-slate-700 cursor-pointer"
-              >
-                <EyeOff className="w-3.5 h-3.5" />
-                <span>إخفاء الكل</span>
-              </button>
+                  <button
+                    type="button"
+                    onClick={handleAnnounceActiveWinner}
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-l from-amber-400 to-orange-400 text-slate-950 text-xs font-black shadow-lg shadow-amber-500/25 hover:brightness-105 cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>إعلان الفائز الآن (3..2..1) 🏆</span>
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Award Queue Selector — Click any award to put it LIVE on the Main Stage! */}
+          <div className="space-y-2">
+            <div className="text-xs font-bold text-slate-400">
+              اختار الجائزة اللي عاوز تعرضها على المسرح دلوقتي:
+            </div>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {categories.map((cat) => {
+                const isLive = ceremony.active_category_id === cat.id;
+                const stats = getCategoryStats(cat.id);
+                return (
+                  <div
+                    key={cat.id}
+                    className={`rounded-2xl border p-3 flex items-center justify-between gap-2 transition ${
+                      isLive
+                        ? 'bg-amber-400/15 border-amber-400'
+                        : cat.is_revealed
+                          ? 'bg-emerald-500/10 border-emerald-500/30'
+                          : 'bg-slate-900/70 border-slate-800'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-xl shrink-0">{cat.emoji}</span>
+                      <div className="min-w-0">
+                        <div className="text-xs font-extrabold text-white truncate">
+                          {cat.title}
+                        </div>
+                        <div className="text-[10px] text-slate-400">
+                          {stats.totalVotes} صوت ·{' '}
+                          {cat.is_revealed ? 'تم الإعلان ✓' : isLive ? 'معروضة الآن 🔴' : 'في الانتظار'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      {cat.is_revealed ? (
+                        <button
+                          type="button"
+                          onClick={() => handleReopenCategory(cat)}
+                          title="إعادة عرضها على المسرح"
+                          className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-200 cursor-pointer"
+                        >
+                          إعادة
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleLaunchAward(cat.id, ceremony.display_mode || 'race')}
+                          className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-black cursor-pointer ${
+                            isLive
+                              ? 'bg-amber-400 text-slate-950'
+                              : 'bg-indigo-500 hover:bg-indigo-400 text-white'
+                          }`}
+                        >
+                          <Play className="w-3 h-3" />
+                          <span>{isLive ? 'لايف' : 'اعرضها'}</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCategory(cat)}
+                        className="p-1.5 rounded-lg bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
           {/* Add New Award Form */}
-          <form onSubmit={handleAddCategory} className="grid sm:grid-cols-12 gap-2.5 pt-2 border-t border-slate-800">
+          <form
+            onSubmit={handleAddCategory}
+            className="grid sm:grid-cols-12 gap-2.5 pt-3 border-t border-slate-800"
+          >
             <input
               type="text"
               value={newEmoji}
@@ -400,7 +718,7 @@ export function OscarsPage({ groupCode, currentMember }) {
               required
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="اسم لقب جديد (مثلاً: ملك الـ CSS)"
+              placeholder="إضافة لقب جديد (مثلاً: ملك الـ CSS)"
               className="sm:col-span-4 px-3.5 py-2 rounded-xl bg-slate-950/70 border border-slate-700 text-xs text-white placeholder:text-slate-500"
             />
             <input
@@ -422,256 +740,403 @@ export function OscarsPage({ groupCode, currentMember }) {
         </section>
       )}
 
-      {/* AWARD CATEGORIES GRID */}
-      <div className="grid md:grid-cols-2 gap-5">
-        {categories.map((cat) => {
-          const { totalVotes, leaderboard, winner } = getLeaderboard(cat.id);
-          const myVote = votes.find(
-            (v) => v.category_id === cat.id && v.voter_identifier === voterIdentifier
-          );
-          const myVotedStudent = students.find((s) => s.id === myVote?.nominee_student_id);
-          const isPicking = pickingCategoryId === cat.id;
+      {/* MAIN LIVE CEREMONY STAGE */}
+      <section className="glass-panel rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+        <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[28rem] h-48 rounded-full bg-amber-400/12 blur-3xl" />
 
-          const winnerPhoto = winner
-            ? winner.student.caricature_mode === 'ai'
-              ? winner.student.caricature_photo_url
-              : winner.student.original_photo_url || winner.student.caricature_photo_url
-            : '';
+        {!activeCategory ? (
+          <div className="relative py-14 text-center space-y-4">
+            <div className="w-20 h-20 mx-auto rounded-3xl bg-amber-400/15 border border-amber-400/35 text-amber-300 flex items-center justify-center text-4xl">
+              🏆
+            </div>
+            <div className="space-y-1.5">
+              <h2 className="text-2xl font-black text-white">
+                قاعة حفل أوسكار {displayGroup} جاهزة!
+              </h2>
+              <p className="text-sm text-slate-400 max-w-md mx-auto leading-relaxed">
+                في انتظار إدارة الحفلة تختار أول جائزة وتبدأ العرض اللايف على المسرح — خلّيكم مستعدين للتصويت! 🎬✨
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="relative space-y-7">
+            {/* Active Award Title & Mode Badges */}
+            <div className="text-center space-y-3">
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/15 border border-rose-400/35 text-rose-300 text-xs font-extrabold">
+                  <Radio className="w-3.5 h-3.5 animate-pulse" />
+                  <span>الجائزة المعروضة الآن</span>
+                </span>
 
-          return (
-            <div
-              key={cat.id}
-              className={`glass-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5 ${
-                cat.is_revealed ? 'border-amber-400/45 shadow-[0_12px_36px_-15px_rgba(251,191,36,0.2)]' : ''
-              }`}
-            >
-              <div className="space-y-4">
-                {/* Category Header */}
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-slate-900 border border-slate-700 flex items-center justify-center text-2xl shrink-0">
-                      {cat.emoji}
-                    </div>
-                    <div>
-                      <h2 className="text-lg sm:text-xl font-extrabold text-white leading-snug">
-                        {cat.title}
-                      </h2>
-                      {cat.description && (
-                        <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
-                          {cat.description}
-                        </p>
-                      )}
-                    </div>
-                  </div>
+                {!activeCategory.is_revealed && (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/35 text-indigo-200 text-xs font-bold">
+                    {ceremony.display_mode === 'race' ? (
+                      <>
+                        <Flame className="w-3.5 h-3.5 text-amber-400" />
+                        <span>وضع السباق التنافسي لايف (Top 3)</span>
+                      </>
+                    ) : (
+                      <>
+                        <EyeOff className="w-3.5 h-3.5 text-cyan-300" />
+                        <span>وضع التصويت السري</span>
+                      </>
+                    )}
+                  </span>
+                )}
 
-                  <span className="px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-[11px] font-bold text-slate-400 shrink-0">
-                    {totalVotes} صوت
+                <span
+                  className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold border ${
+                    activeCategory.is_revealed
+                      ? 'bg-amber-400/20 border-amber-400/50 text-amber-300'
+                      : ceremony.voting_open
+                        ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
+                        : 'bg-slate-800 border-slate-700 text-slate-300'
+                  }`}
+                >
+                  {activeCategory.is_revealed
+                    ? 'تم إعلان الفائز 🏆'
+                    : ceremony.voting_open
+                      ? 'التصويت مفتوح الآن 🗳️'
+                      : 'التصويت مغلق — لحظة الإعلان! 🔒'}
+                </span>
+              </div>
+
+              <div className="text-5xl">{activeCategory.emoji}</div>
+              <h2 className="text-3xl sm:text-4xl font-black text-white">
+                {activeCategory.title}
+              </h2>
+              {activeCategory.description && (
+                <p className="text-sm text-slate-400 max-w-xl mx-auto">
+                  {activeCategory.description}
+                </p>
+              )}
+            </div>
+
+            {/* CASE 1: VICTORY STAGE (Award Revealed — supports Single Winner OR Co-Winners!) */}
+            {activeCategory.is_revealed && activeStats && activeStats.winners.length > 0 && (
+              <div className="rounded-3xl bg-gradient-to-b from-amber-400/15 via-slate-900/90 to-slate-950/90 border-2 border-amber-400/60 p-6 sm:p-8 text-center space-y-6 animate-card-unfold">
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400 text-slate-950 text-xs font-black">
+                  <Crown className="w-4 h-4" />
+                  <span>
+                    {activeStats.winners.length > 1
+                      ? `فوز مشترك بالتعادل! (${activeStats.winners.length} فائزين) 🏆`
+                      : 'الفائز بالأوسكار 🏆'}
                   </span>
                 </div>
 
-                {/* REVEALED WINNER SPOTLIGHT */}
-                {cat.is_revealed && winner ? (
-                  <div className="rounded-2xl bg-gradient-to-br from-amber-400/15 via-slate-900/90 to-indigo-500/10 border border-amber-400/40 p-4 space-y-3.5 animate-fade-up">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-12 h-12 rounded-xl overflow-hidden border-2 border-amber-400 bg-slate-900 shrink-0 flex items-center justify-center">
-                          {winnerPhoto ? (
-                            <img
-                              src={winnerPhoto}
-                              alt={winner.student.name}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <span className="text-sm font-black text-amber-300">
-                              {winner.student.name.slice(0, 2)}
-                            </span>
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="inline-flex items-center gap-1 text-[11px] font-extrabold text-amber-300">
-                            <Crown className="w-3.5 h-3.5" />
-                            <span>الفائز بالأوسكار</span>
-                          </div>
-                          <div className="text-lg font-black text-white truncate">
-                            {winner.student.name}
-                          </div>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setCertificate({
-                            groupCode: displayGroup,
-                            awardTitle: cat.title,
-                            awardEmoji: cat.emoji,
-                            awardDescription: cat.description,
-                            winnerName: winner.student.name,
-                            winnerPhoto,
-                            votesCount: winner.count,
-                          })
-                        }
-                        className="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition cursor-pointer"
+                <div
+                  className={`grid gap-5 justify-center ${
+                    activeStats.winners.length > 1 ? 'sm:grid-cols-2 max-w-2xl mx-auto' : 'max-w-sm mx-auto'
+                  }`}
+                >
+                  {activeStats.winners.map((w) => {
+                    const photo = getStudentPhoto(w.student);
+                    return (
+                      <div
+                        key={w.student.id}
+                        className="rounded-2xl bg-slate-950/70 border border-amber-400/40 p-5 flex flex-col items-center gap-3"
                       >
-                        <Download className="w-3.5 h-3.5" />
-                        <span>شهادة PNG</span>
-                      </button>
-                    </div>
+                        <div className="relative w-24 h-24">
+                          <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-amber-400 shadow-[0_0_30px_rgba(251,191,36,0.35)] bg-slate-900 flex items-center justify-center">
+                            {photo ? (
+                              <img
+                                src={photo}
+                                alt={w.student.name}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <span className="text-2xl font-black text-amber-300">
+                                {w.student.name.slice(0, 2)}
+                              </span>
+                            )}
+                          </div>
+                          <span className="absolute -top-2 -right-2 w-9 h-9 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center shadow-lg">
+                            <Crown className="w-5 h-5" />
+                          </span>
+                        </div>
 
-                    {/* Top 3 Percentage Bars */}
-                    {leaderboard.length > 0 && (
-                      <div className="space-y-1.5 pt-2 border-t border-amber-400/20">
-                        {leaderboard.slice(0, 3).map((entry, idx) => {
-                          const pct = totalVotes > 0 ? Math.round((entry.count / totalVotes) * 100) : 0;
-                          return (
-                            <div key={entry.student.id} className="space-y-1">
-                              <div className="flex justify-between text-[11px] font-bold text-slate-300">
-                                <span>
-                                  {idx + 1}. {entry.student.name}
-                                </span>
-                                <span className="text-amber-300">
-                                  {entry.count} ({pct}%)
-                                </span>
-                              </div>
-                              <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
-                                <div
-                                  className={`h-full rounded-full ${
-                                    idx === 0 ? 'bg-amber-400' : 'bg-indigo-400/70'
-                                  }`}
-                                  style={{ width: `${pct}%` }}
-                                />
-                              </div>
-                            </div>
-                          );
-                        })}
+                        <div>
+                          <h3 className="text-2xl font-black text-white">{w.student.name}</h3>
+                          <p className="text-xs font-bold text-amber-300 mt-0.5">
+                            {w.count} صوت
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCertificate({
+                              groupCode: displayGroup,
+                              awardTitle: activeCategory.title,
+                              awardEmoji: activeCategory.emoji,
+                              awardDescription: activeCategory.description,
+                              winnerName: w.student.name,
+                              winnerPhoto: photo,
+                              votesCount: w.count,
+                            })
+                          }
+                          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition cursor-pointer"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>تحميل شهادة الأوسكار PNG</span>
+                        </button>
                       </div>
-                    )}
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* CASE 2: LIVE TOP-3 RACE TRACK (When display_mode === 'race' & not yet revealed) */}
+            {!activeCategory.is_revealed && ceremony.display_mode === 'race' && activeStats && (
+              <div className="rounded-3xl bg-slate-950/65 border border-slate-800 p-5 sm:p-6 space-y-4">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-extrabold text-amber-300 flex items-center gap-1.5">
+                    <Flame className="w-4 h-4" />
+                    <span>سباق الصدارة اللايف — أعلى 3 مرشحين</span>
+                  </span>
+                  <span className="text-slate-400 font-bold">
+                    {activeStats.totalVotes} صوت حتى الآن
+                  </span>
+                </div>
+
+                {activeStats.top3.length === 0 ? (
+                  <div className="py-8 text-center text-sm text-slate-400">
+                    السباق لسه هيبدأ — اختار مرشحك تحت وشوف مين هيتصدّر الأول! 🏎️🔥
                   </div>
                 ) : (
-                  <div className="rounded-2xl bg-slate-900/60 border border-slate-800 p-3.5 text-center text-xs font-semibold text-slate-400 flex items-center justify-center gap-2">
-                    <Award className="w-4 h-4 text-amber-400/80" />
-                    <span>
-                      {cat.is_revealed
-                        ? 'لسه مفيش أصوات مسجلة للقب ده.'
-                        : 'الفائز مخفي لحد لحظة الإعلان اللايف في الحفلة! 🎬'}
-                    </span>
-                  </div>
-                )}
+                  <div className="space-y-3.5">
+                    {activeStats.top3.map((entry, idx) => {
+                      const style = PODIUM_STYLES[idx] || PODIUM_STYLES[2];
+                      const pct =
+                        activeStats.totalVotes > 0
+                          ? Math.round((entry.count / activeStats.totalVotes) * 100)
+                          : 0;
+                      // Scale bar relative to leader so the race feels dramatic & clear
+                      const relWidth =
+                        activeStats.topCount > 0
+                          ? Math.max(18, Math.round((entry.count / activeStats.topCount) * 100))
+                          : 18;
+                      const photo = getStudentPhoto(entry.student);
 
-                {/* Secret Nominee Picker */}
-                {ceremony.voting_open && isPicking && (
-                  <div className="rounded-2xl bg-slate-950/75 border border-indigo-400/40 p-3.5 space-y-2.5 animate-fade-up">
-                    <div className="text-xs font-bold text-indigo-300">
-                      اختار مرشحك (صوتك سري تمامًا):
-                    </div>
-                    {students.length === 0 ? (
-                      <p className="text-xs text-slate-400 py-2">
-                        لسه مفيش أعضاء مسجلين في الجروب.
-                      </p>
-                    ) : (
-                      <div className="grid grid-cols-2 gap-2 max-h-52 overflow-y-auto">
-                        {students.map((st) => {
-                          const selected = myVote?.nominee_student_id === st.id;
-                          const photo =
-                            st.caricature_mode === 'ai'
-                              ? st.caricature_photo_url
-                              : st.original_photo_url || st.caricature_photo_url;
-                          return (
-                            <button
-                              key={st.id}
-                              type="button"
-                              disabled={busyVoteCatId === cat.id}
-                              onClick={() => handleCastVote(cat.id, st.id)}
-                              className={`flex items-center gap-2 p-2 rounded-xl border text-right transition cursor-pointer ${
-                                selected
-                                  ? 'bg-indigo-500/25 border-indigo-400 text-white'
-                                  : 'bg-slate-900 border-slate-800 text-slate-200 hover:border-slate-600'
-                              }`}
-                            >
-                              <div className="w-7 h-7 rounded-lg overflow-hidden bg-slate-800 shrink-0 flex items-center justify-center">
+                      return (
+                        <div
+                          key={entry.student.id}
+                          className={`rounded-2xl border p-3.5 space-y-2.5 transition-all duration-500 ${style.bg} ${style.border}`}
+                        >
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <span className="text-2xl shrink-0">{style.medal}</span>
+                              <div className="w-10 h-10 rounded-xl overflow-hidden bg-slate-900 border border-white/20 shrink-0 flex items-center justify-center">
                                 {photo ? (
-                                  <img src={photo} alt={st.name} className="w-full h-full object-cover" />
+                                  <img
+                                    src={photo}
+                                    alt={entry.student.name}
+                                    className="w-full h-full object-cover"
+                                  />
                                 ) : (
-                                  <span className="text-[10px] font-bold text-indigo-300">
-                                    {st.name.slice(0, 2)}
+                                  <span className="text-xs font-black text-indigo-300">
+                                    {entry.student.name.slice(0, 2)}
                                   </span>
                                 )}
                               </div>
-                              <span className="text-xs font-bold truncate">{st.name}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
+                              <div className="min-w-0">
+                                <div className="text-sm sm:text-base font-black text-white truncate">
+                                  {entry.student.name}
+                                </div>
+                                <div className={`text-[11px] font-bold ${style.text}`}>
+                                  {style.label}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="text-left shrink-0">
+                              <span className={`text-lg font-black ${style.text}`}>
+                                {entry.count}
+                              </span>
+                              <span className="text-xs text-slate-400 mr-1">صوت ({pct}%)</span>
+                            </div>
+                          </div>
+
+                          {/* Animated Race Track Bar */}
+                          <div className="h-3 rounded-full bg-slate-900/90 overflow-hidden p-0.5">
+                            <div
+                              className={`h-full rounded-full bg-gradient-to-l ${style.barGradient} transition-all duration-700 ease-out`}
+                              style={{ width: `${relWidth}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
+            )}
 
-              {/* Footer Actions (Member Voting + Host Live Reveal) */}
-              <div className="pt-3.5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
-                {myVotedStudent ? (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300">
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>صوتك لـ: {myVotedStudent.name}</span>
-                  </span>
-                ) : (
-                  <span className="text-xs text-slate-500 font-semibold">لسه مصوّتش هنا</span>
-                )}
+            {/* CASE 3: SUSPENSE MODE (Hidden votes until Host announces) */}
+            {!activeCategory.is_revealed && ceremony.display_mode === 'suspense' && activeStats && (
+              <div className="rounded-3xl bg-slate-950/65 border border-indigo-500/30 p-6 text-center space-y-3">
+                <Award className="w-10 h-10 text-indigo-400 mx-auto" />
+                <h3 className="text-base font-extrabold text-white">
+                  النتائج سرية لحد ما الإدمن يضغط «إعلان الفائز»! 🎭
+                </h3>
+                <p className="text-xs text-slate-400">
+                  تم تسجيل <strong className="text-cyan-300">{activeStats.totalVotes}</strong> صوت حتى الآن — استعدوا لعدّاد 3.. 2.. 1!
+                </p>
+              </div>
+            )}
 
-                <div className="flex items-center gap-2">
-                  {hostUnlocked && (
-                    <>
-                      {!cat.is_revealed ? (
-                        <button
-                          type="button"
-                          onClick={() => handleLiveRevealCategory(cat)}
-                          className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black cursor-pointer"
-                        >
-                          <Sparkles className="w-3.5 h-3.5" />
-                          <span>كشف لايف 3..2..1</span>
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => handleHideCategory(cat)}
-                          className="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer"
-                        >
-                          إخفاء
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteCategory(cat)}
-                        className="p-1.5 rounded-xl bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </>
-                  )}
-
-                  {ceremony.voting_open && (
-                    <button
-                      type="button"
-                      onClick={() => setPickingCategoryId(isPicking ? null : cat.id)}
-                      className={`px-4 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${
-                        isPicking
-                          ? 'bg-slate-800 text-slate-300'
-                          : myVotedStudent
-                            ? 'bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 hover:bg-indigo-500/30'
-                            : 'bg-indigo-500 hover:bg-indigo-400 text-white'
-                      }`}
-                    >
-                      {isPicking ? 'إغلاق' : myVotedStudent ? 'تغيير صوتي' : 'صوّت الآن'}
-                    </button>
+            {/* LIVE VOTING PICKER FOR EVERYONE (When voting_open & not revealed) */}
+            {!activeCategory.is_revealed && ceremony.voting_open && (
+              <div className="space-y-3 pt-2 border-t border-slate-800/80">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
+                    <Vote className="w-4 h-4 text-indigo-400" />
+                    <span>صوّت لمرشحك في «{activeCategory.title}»:</span>
+                  </h3>
+                  {myActiveVote && (
+                    <span className="text-xs font-bold text-emerald-300 flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>تم تسجيل صوتك (تقدر تغيّره قبل غلق التصويت)</span>
+                    </span>
                   )}
                 </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
 
-      {/* HOST PIN UNLOCK MODAL */}
+                {students.length === 0 ? (
+                  <p className="text-xs text-slate-400 py-4 text-center">
+                    لسه مفيش أعضاء مسجلين في {displayGroup}.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                    {students.map((st) => {
+                      const isMyPick = myActiveVote?.nominee_student_id === st.id;
+                      const photo = getStudentPhoto(st);
+                      return (
+                        <button
+                          key={st.id}
+                          type="button"
+                          disabled={busyVoting}
+                          onClick={() => handleCastVote(st.id)}
+                          className={`flex items-center gap-2.5 p-2.5 rounded-2xl border text-right transition cursor-pointer ${
+                            isMyPick
+                              ? 'bg-indigo-500/25 border-indigo-400 ring-1 ring-indigo-400 text-white'
+                              : 'bg-slate-900/75 border-slate-800 text-slate-200 hover:bg-slate-800 hover:border-slate-600'
+                          }`}
+                        >
+                          <div className="w-9 h-9 rounded-xl overflow-hidden bg-slate-800 shrink-0 flex items-center justify-center">
+                            {photo ? (
+                              <img src={photo} alt={st.name} className="w-full h-full object-cover" />
+                            ) : (
+                              <span className="text-xs font-black text-indigo-300">
+                                {st.name.slice(0, 2)}
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-xs sm:text-sm font-bold truncate flex-1">
+                            {st.name}
+                          </span>
+                          {isMyPick && (
+                            <CheckCircle2 className="w-4 h-4 text-indigo-300 shrink-0" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* HALL OF FAME (Previously Announced Winners + Download PNG Certificates) */}
+      {revealedCategories.length > 0 && (
+        <section className="space-y-4">
+          <div className="flex items-center gap-2 text-amber-300">
+            <Trophy className="w-5 h-5" />
+            <h2 className="text-lg font-extrabold text-white">
+              قاعة الفائزين ({revealedCategories.length})
+            </h2>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {revealedCategories.map((cat) => {
+              const stats = getCategoryStats(cat.id);
+              return (
+                <div
+                  key={cat.id}
+                  className="glass-card rounded-2xl p-4 border-amber-400/35 space-y-3"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-2xl">{cat.emoji}</span>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-extrabold text-white truncate">{cat.title}</h3>
+                      <p className="text-[11px] text-amber-300 font-bold">
+                        {stats.winners.length > 1 ? 'فوز مشترك 🏆' : 'الفائز بالأوسكار'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    {stats.winners.map((w) => {
+                      const photo = getStudentPhoto(w.student);
+                      return (
+                        <div
+                          key={w.student.id}
+                          className="flex items-center justify-between gap-2 bg-slate-950/60 border border-slate-800 rounded-xl p-2.5"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-9 h-9 rounded-lg overflow-hidden bg-slate-900 border border-amber-400/50 shrink-0 flex items-center justify-center">
+                              {photo ? (
+                                <img
+                                  src={photo}
+                                  alt={w.student.name}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <span className="text-xs font-black text-amber-300">
+                                  {w.student.name.slice(0, 2)}
+                                </span>
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-xs font-extrabold text-white truncate">
+                                {w.student.name}
+                              </div>
+                              <div className="text-[10px] text-slate-400">{w.count} صوت</div>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCertificate({
+                                groupCode: displayGroup,
+                                awardTitle: cat.title,
+                                awardEmoji: cat.emoji,
+                                awardDescription: cat.description,
+                                winnerName: w.student.name,
+                                winnerPhoto: photo,
+                                votesCount: w.count,
+                              })
+                            }
+                            className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-black cursor-pointer"
+                          >
+                            <Download className="w-3 h-3" />
+                            <span>PNG</span>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* HOST PIN UNLOCK MODAL (Zero hints!) */}
       {showHostModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
           <form
@@ -693,7 +1158,7 @@ export function OscarsPage({ groupCode, currentMember }) {
             <div>
               <h3 className="text-lg font-extrabold text-white">إدارة حفل الأوسكار</h3>
               <p className="text-xs text-slate-400 mt-1">
-                ادخل الكود السري للتحكم في فتح التصويت وكشف الفائزين لايف.
+                ادخل الكود السري للتحكم في عرض الجوائز وإعلان الفائزين لايف.
               </p>
             </div>
 
@@ -702,7 +1167,7 @@ export function OscarsPage({ groupCode, currentMember }) {
               inputMode="numeric"
               value={pinInput}
               onChange={(e) => setPinInput(e.target.value)}
-              placeholder="••••"
+              placeholder="•••••"
               className="w-full text-center tracking-[0.5em] text-lg font-black px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-700 text-white focus:outline-none focus:border-amber-400"
             />
             {pinError && <p className="text-xs font-bold text-rose-400">{pinError}</p>}
@@ -717,13 +1182,13 @@ export function OscarsPage({ groupCode, currentMember }) {
         </div>
       )}
 
-      {/* LIVE 3.. 2.. 1 CEREMONY REVEAL OVERLAY (Synced for Everyone!) */}
+      {/* LIVE 3.. 2.. 1 VICTORY CELEBRATION OVERLAY (Single Winner OR Co-Winners!) */}
       {liveReveal && (
-        <div className="fixed inset-0 z-50 bg-[#050811]/95 backdrop-blur-xl flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#050811]/95 backdrop-blur-xl flex items-center justify-center p-4 overflow-y-auto">
           {liveReveal.phase === 'countdown' ? (
             <div className="text-center space-y-5 animate-fade-up">
-              <div className="text-5xl">{liveReveal.emoji}</div>
-              <p className="text-lg sm:text-xl font-bold text-amber-300">
+              <div className="text-6xl">{liveReveal.emoji}</div>
+              <p className="text-lg sm:text-2xl font-extrabold text-amber-300">
                 والفائز بلقب «{liveReveal.title}» هو...
               </p>
               <div
@@ -734,69 +1199,75 @@ export function OscarsPage({ groupCode, currentMember }) {
               </div>
             </div>
           ) : (
-            <div className="glass-panel rounded-3xl max-w-md w-full p-7 sm:p-8 text-center space-y-5 border-2 border-amber-400/60 shadow-[0_0_80px_rgba(251,191,36,0.28)] animate-card-unfold">
-              <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-300 text-xs font-black">
+            <div className="glass-panel rounded-3xl max-w-lg w-full p-7 sm:p-8 text-center space-y-5 border-2 border-amber-400/60 shadow-[0_0_90px_rgba(251,191,36,0.3)] animate-card-unfold my-auto">
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400 text-slate-950 text-xs font-black">
                 <Crown className="w-4 h-4" />
-                <span>أوسكار {displayGroup}</span>
-              </div>
-
-              <div className="relative w-28 h-28 mx-auto">
-                <div className="w-28 h-28 rounded-full overflow-hidden border-4 border-amber-400 shadow-2xl bg-slate-900 flex items-center justify-center">
-                  {liveReveal.winnerPhoto ? (
-                    <img
-                      src={liveReveal.winnerPhoto}
-                      alt={liveReveal.winnerName}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <span className="text-3xl font-black text-amber-300">
-                      {liveReveal.winnerName.slice(0, 2)}
-                    </span>
-                  )}
-                </div>
-                <span className="absolute -bottom-1 -left-1 w-10 h-10 rounded-full bg-slate-950 border-2 border-amber-400 flex items-center justify-center text-xl">
-                  {liveReveal.emoji}
+                <span>
+                  {liveReveal.winners.length > 1
+                    ? `فوز مشترك بالتعادل! 🏆`
+                    : `أوسكار ${displayGroup} 🏆`}
                 </span>
               </div>
 
-              <div className="space-y-1">
-                <h2 className="text-3xl font-black text-white">{liveReveal.winnerName}</h2>
-                <p className="text-base font-extrabold text-amber-300">
-                  « {liveReveal.title} »
-                </p>
-                <p className="text-xs text-slate-400 pt-1">
-                  بتصويت الدفعة ({liveReveal.votesCount} صوت) 🎉
-                </p>
+              <p className="text-lg font-extrabold text-amber-300">
+                {liveReveal.emoji} « {liveReveal.title} »
+              </p>
+
+              <div
+                className={`grid gap-4 ${
+                  liveReveal.winners.length > 1 ? 'sm:grid-cols-2' : ''
+                }`}
+              >
+                {liveReveal.winners.map((w) => (
+                  <div
+                    key={w.id || w.name}
+                    className="rounded-2xl bg-slate-950/70 border border-amber-400/40 p-4 flex flex-col items-center gap-3"
+                  >
+                    <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-amber-400 shadow-2xl bg-slate-900 flex items-center justify-center">
+                      {w.photo ? (
+                        <img src={w.photo} alt={w.name} className="w-full h-full object-cover" />
+                      ) : (
+                        <span className="text-2xl font-black text-amber-300">
+                          {w.name.slice(0, 2)}
+                        </span>
+                      )}
+                    </div>
+                    <div>
+                      <h2 className="text-2xl font-black text-white">{w.name}</h2>
+                      <p className="text-xs font-bold text-slate-400 mt-0.5">
+                        {w.count} صوت 🎉
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCertificate({
+                          groupCode: displayGroup,
+                          awardTitle: liveReveal.title,
+                          awardEmoji: liveReveal.emoji,
+                          awardDescription: liveReveal.description,
+                          winnerName: w.name,
+                          winnerPhoto: w.photo,
+                          votesCount: w.count,
+                        });
+                        setLiveReveal(null);
+                      }}
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>شهادة PNG</span>
+                    </button>
+                  </div>
+                ))}
               </div>
 
-              <div className="flex flex-wrap justify-center gap-2.5 pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCertificate({
-                      groupCode: displayGroup,
-                      awardTitle: liveReveal.title,
-                      awardEmoji: liveReveal.emoji,
-                      awardDescription: liveReveal.description,
-                      winnerName: liveReveal.winnerName,
-                      winnerPhoto: liveReveal.winnerPhoto,
-                      votesCount: liveReveal.votesCount,
-                    });
-                    setLiveReveal(null);
-                  }}
-                  className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black cursor-pointer"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>تحميل الشهادة PNG</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLiveReveal(null)}
-                  className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer"
-                >
-                  إغلاق
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setLiveReveal(null)}
+                className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer"
+              >
+                العودة لقاعة الحفل
+              </button>
             </div>
           )}
         </div>
