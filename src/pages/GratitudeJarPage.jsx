@@ -517,6 +517,33 @@ export function GratitudeJarPage({ groupCode, currentMember }) {
           {/* LEFT/CENTER: Interactive Glowing Glass Jar */}
           <div className="lg:col-span-5 flex flex-col items-center justify-center space-y-5">
             <div className="relative flex items-center justify-center pt-4">
+              {/* Rising Firefly Magic Sparks around the Jar */}
+              {[
+                { left: '16%', bottom: '32%', color: '#22D3EE', size: 5, dur: 3.6, delay: 0, sway: '-14px' },
+                { left: '28%', bottom: '24%', color: '#818CF8', size: 4, dur: 4.2, delay: -1.4, sway: '12px' },
+                { left: '42%', bottom: '38%', color: '#FBBF24', size: 5, dur: 3.8, delay: -2.1, sway: '-10px' },
+                { left: '60%', bottom: '28%', color: '#FB7185', size: 4, dur: 4.5, delay: -0.7, sway: '15px' },
+                { left: '74%', bottom: '34%', color: '#34D399', size: 5, dur: 3.9, delay: -2.8, sway: '-12px' },
+                { left: '84%', bottom: '26%', color: '#E879F9', size: 4, dur: 4.1, delay: -1.9, sway: '10px' },
+                { left: '50%', bottom: '22%', color: '#22D3EE', size: 3.5, dur: 4.6, delay: -3.2, sway: '8px' },
+              ].map((sp, i) => (
+                <span
+                  key={i}
+                  className="jar-firefly"
+                  style={{
+                    left: sp.left,
+                    bottom: sp.bottom,
+                    width: `${sp.size}px`,
+                    height: `${sp.size}px`,
+                    backgroundColor: sp.color,
+                    boxShadow: `0 0 12px ${sp.color}`,
+                    animationDuration: `${sp.dur}s`,
+                    animationDelay: `${sp.delay}s`,
+                    '--sway': sp.sway,
+                  }}
+                />
+              ))}
+
               {/* Flying Paper Animation (Drop-In or Fly-Out) */}
               {flyingPaper && (
                 <div

@@ -5,6 +5,7 @@ import { StudentRegisterPage } from './pages/StudentRegisterPage';
 import { AutographPage } from './pages/AutographPage';
 import { GratitudeJarPage } from './pages/GratitudeJarPage';
 import { OscarsPage } from './pages/OscarsPage';
+import { AmbientBackdrop } from './components/AmbientBackdrop';
 
 const CURRENT_MEMBER_KEY = 'front476_current_member';
 
@@ -82,12 +83,8 @@ export function App() {
 
   return (
     <div className="min-h-dvh flex flex-col relative overflow-x-hidden">
-      {/* Subtle Breathing Ambient Glows */}
-      <div className="pointer-events-none fixed -top-24 -right-24 w-72 h-72 rounded-full bg-indigo-500/12 blur-3xl -z-10 animate-ambient" />
-      <div
-        className="pointer-events-none fixed bottom-16 -left-24 w-72 h-72 rounded-full bg-cyan-500/10 blur-3xl -z-10 animate-ambient"
-        style={{ animationDelay: '3s' }}
-      />
+      {/* Global Ambient Snowlight / Golden Stardust / Floating Dev Symbols */}
+      <AmbientBackdrop screen={screen} />
 
       {/* Sleek Top Header (Clean on Mobile, Full Nav on Desktop) */}
       <header className="sticky top-0 z-40 bg-[#090D16]/85 backdrop-blur-xl border-b border-slate-800/80">

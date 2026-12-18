@@ -404,7 +404,7 @@ export function AutographPage({
                       <div
                         key={note.id}
                         style={{ '--i': idx }}
-                        className={`sticky-modern animate-stagger rounded-2xl border p-4 sm:p-5 flex flex-col justify-between gap-4 ${style.cardClass}`}
+                        className={`sticky-modern glass-sheen animate-stagger rounded-2xl border p-4 sm:p-5 flex flex-col justify-between gap-4 ${style.cardClass}`}
                       >
                         <p className="text-sm sm:text-[15px] leading-relaxed whitespace-pre-line font-medium">
                           {note.message}
@@ -483,7 +483,7 @@ export function AutographPage({
                     type="button"
                     onClick={() => handleCardClick(st)}
                     style={{ '--i': idx }}
-                    className="glass-card animate-stagger rounded-2xl p-4 sm:p-5 text-right cursor-pointer group flex flex-col justify-between gap-3.5"
+                    className="glass-card glass-sheen animate-stagger rounded-2xl p-4 sm:p-5 text-right cursor-pointer group flex flex-col justify-between gap-3.5"
                   >
                     <div className="flex items-center gap-4">
                       <div className="w-16 h-16 rounded-2xl overflow-hidden bg-slate-900 border border-slate-700 shrink-0">
