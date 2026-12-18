@@ -446,20 +446,46 @@ async function callColabServer(base64Data, personality) {
   return null;
 }
 
+async function callVercelCaricatureApi(photoDataUrl, personality) {
+  try {
+    const res = await fetch('/api/caricature', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        photoDataUrl,
+        personalityTitle: personality?.title || '',
+        visualPrompt: personality?.visualPrompt || '',
+      }),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data?.dataUrl || null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Generates a caricature merging the student's real photo with their personality answers:
- * 1) Tries OpenRouter Nano Banana (`google/gemini-2.5-flash-image`) if `VITE_OPENROUTER_API_KEY` is set!
- * 2) Tries Google Colab Free GPU Server (`VITE_COLAB_API_URL`) if configured.
- * 3) Tries Supabase Edge Function `generate-caricature` (production secure AI).
- * 4) Tries direct `VITE_GEMINI_API_KEY` if provided.
- * 5) Falls back to our built-in Cel-Shaded Comic Caricature Canvas Engine.
+ * 1) Tries secure Vercel Serverless API `/api/caricature` (OPENROUTER_API_KEY stays 100% hidden on server!).
+ * 2) Tries direct OpenRouter (`VITE_OPENROUTER_API_KEY`) for local Vite dev testing.
+ * 3) Tries Google Colab / Supabase Edge Function / Gemini fallback.
+ * 4) Falls back to local Canvas caricature engine.
  */
 export async function generateCaricature({ photoDataUrl, studentName, personality }) {
   const [header, base64Data] = photoDataUrl.split(',');
   const mimeMatch = header?.match(/data:(.*?);base64/);
   const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
 
-  // 1. OpenRouter Nano Banana (google/gemini-2.5-flash-image)
+  // 1. Secure Vercel Serverless Route (Production)
+  if (photoDataUrl) {
+    const vercelImg = await callVercelCaricatureApi(photoDataUrl, personality);
+    if (vercelImg) {
+      return { dataUrl: vercelImg, mode: 'ai' };
+    }
+  }
+
+  // 2. Direct OpenRouter (Local dev convenience)
   if (photoDataUrl && import.meta.env.VITE_OPENROUTER_API_KEY) {
     const orImg = await callOpenRouterCaricature(photoDataUrl, personality);
     if (orImg) {
