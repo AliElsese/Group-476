@@ -1,0 +1,626 @@
+import React, { useEffect, useState } from 'react';
+import confetti from 'canvas-confetti';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Camera,
+  CheckCircle2,
+  Download,
+  Eye,
+  EyeOff,
+  ImagePlus,
+  KeyRound,
+  Loader2,
+  Mail,
+  RefreshCw,
+  Sparkles,
+  User,
+  Users,
+} from 'lucide-react';
+import {
+  PERSONALITY_QUESTIONS,
+  buildPersonalityProfile,
+} from '../data/personalityQuestions';
+import {
+  compressImageFile,
+  generateCaricature,
+} from '../services/caricatureService';
+import { studentService } from '../services/studentService';
+
+const LOADING_MESSAGES = [
+  'بنحلل إجاباتك وبنجهز بروفايلك...',
+  'بنضبط تفاصيل الصورة والملامح...',
+  'ثواني وبروفايلك يكون جاهز وسط الجروب...',
+];
+
+export function StudentRegisterPage({
+  initialGroupCode = 'Front-476',
+  onMemberAuthenticated,
+  onGoToAutograph,
+}) {
+  const [step, setStep] = useState('register');
+
+  // Step 1: Registration fields
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [passcode, setPasscode] = useState('');
+  const [showPasscode, setShowPasscode] = useState(false);
+  const [groupCode, setGroupCode] = useState(initialGroupCode || 'Front-476');
+  const [photoDataUrl, setPhotoDataUrl] = useState('');
+  const [photoLoading, setPhotoLoading] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [checkingExisting, setCheckingExisting] = useState(false);
+  const [welcomeBackNotice, setWelcomeBackNotice] = useState(false);
+
+  // Step 2: Personality quiz
+  const [questionIndex, setQuestionIndex] = useState(0);
+  const [answers, setAnswers] = useState({});
+
+  // Step 3: Generating animation
+  const [loadingMsgIdx, setLoadingMsgIdx] = useState(0);
+
+  // Step 4: Result profile
+  const [savedProfile, setSavedProfile] = useState(null);
+  const [showOriginalCompare, setShowOriginalCompare] = useState(false);
+
+  useEffect(() => {
+    if (initialGroupCode) {
+      setGroupCode(initialGroupCode);
+    }
+  }, [initialGroupCode]);
+
+  useEffect(() => {
+    if (step !== 'generating') return;
+    const timer = setInterval(() => {
+      setLoadingMsgIdx((i) => (i + 1) % LOADING_MESSAGES.length);
+    }, 1800);
+    return () => clearInterval(timer);
+  }, [step]);
+
+  const handlePhotoSelect = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFormError('');
+    setPhotoLoading(true);
+    try {
+      const compressed = await compressImageFile(file, 768, 0.85);
+      setPhotoDataUrl(compressed);
+    } catch {
+      setFormError('تعذر قراءة الصورة، جرب صورة تانية واضحة.');
+    } finally {
+      setPhotoLoading(false);
+    }
+  };
+
+  const handleContinueToQuiz = async (e) => {
+    e.preventDefault();
+    setFormError('');
+
+    if (!name.trim()) {
+      setFormError('من فضلك اكتب اسمك.');
+      return;
+    }
+    if (!email.trim() || !email.includes('@')) {
+      setFormError('من فضلك اكتب إيميل صحيح.');
+      return;
+    }
+    if (!passcode.trim() || passcode.trim().length < 4) {
+      setFormError('من فضلك اكتب رقم سري أو كلمة سر (4 حروف أو أرقام على الأقل) لحماية رسائلك الخاصة.');
+      return;
+    }
+    if (!groupCode.trim()) {
+      setFormError('من فضلك اكتب كود الجروب.');
+      return;
+    }
+
+    setCheckingExisting(true);
+    try {
+      const check = await studentService.verifyLogin(email, groupCode, passcode);
+      if (check.status === 'wrong_passcode') {
+        setFormError('الإيميل ده مسجل بالفعل، بس الرقم السري غير صحيح. اكتب الرقم السري الصحيح للدخول لحسابك.');
+        return;
+      }
+      if (check.status === 'ok' && check.student) {
+        setSavedProfile(check.student);
+        setName(check.student.name);
+        setPhotoDataUrl(check.student.original_photo_url || '');
+        setAnswers(check.student.personality_answers || {});
+        setWelcomeBackNotice(true);
+        onMemberAuthenticated?.(check.student);
+        setStep('result');
+        return;
+      }
+    } catch (err) {
+      console.warn('Lookup existing student skipped:', err);
+    } finally {
+      setCheckingExisting(false);
+    }
+
+    if (!photoDataUrl) {
+      setFormError('من فضلك ارفع أو صوّر صورة واضحة لبروفايلك.');
+      return;
+    }
+
+    setWelcomeBackNotice(false);
+    setQuestionIndex(0);
+    setStep('quiz');
+  };
+
+  const handleSelectOption = (questionId, optionId) => {
+    const nextAnswers = { ...answers, [questionId]: optionId };
+    setAnswers(nextAnswers);
+
+    if (questionIndex < PERSONALITY_QUESTIONS.length - 1) {
+      setTimeout(() => {
+        setQuestionIndex((idx) => idx + 1);
+      }, 200);
+    }
+  };
+
+  const runGeneration = async (finalAnswers) => {
+    setStep('generating');
+    setLoadingMsgIdx(0);
+    setFormError('');
+
+    try {
+      const personality = buildPersonalityProfile(finalAnswers);
+      const sourcePhoto = photoDataUrl || savedProfile?.original_photo_url;
+
+      const { dataUrl: caricatureUrl, mode } = await generateCaricature({
+        photoDataUrl: sourcePhoto,
+        studentName: name,
+        personality,
+      });
+
+      const saved = await studentService.saveStudentProfile({
+        name,
+        email,
+        groupCode,
+        passcode,
+        originalPhotoDataUrl: sourcePhoto,
+        caricaturePhotoDataUrl: caricatureUrl,
+        personalityAnswers: finalAnswers,
+        personalityTitle: personality.title,
+        personalitySummary: personality.summary,
+        caricatureMode: mode,
+      });
+
+      setSavedProfile(saved);
+      onMemberAuthenticated?.(saved);
+      setStep('result');
+      confetti({
+        particleCount: 70,
+        spread: 70,
+        origin: { y: 0.6 },
+        colors: ['#6366F1', '#06B6D4', '#F43F5E', '#FBBF24'],
+      });
+    } catch (err) {
+      console.error('Generation failed:', err);
+      const detail = err?.message ? ` (${err.message})` : '';
+      setFormError(`حصل مشكلة أثناء الحفظ في قاعدة البيانات${detail}`);
+      setStep('quiz');
+    }
+  };
+
+  const handleDownloadPhoto = () => {
+    const src =
+      savedProfile?.caricature_mode === 'ai'
+        ? savedProfile.caricature_photo_url
+        : savedProfile?.original_photo_url || savedProfile?.caricature_photo_url;
+    if (!src) return;
+    const link = document.createElement('a');
+    link.href = src;
+    link.download = `${savedProfile.name || 'member'}.png`;
+    link.target = '_blank';
+    link.click();
+  };
+
+  const currentQuestion = PERSONALITY_QUESTIONS[questionIndex];
+  const allQuestionsAnswered = PERSONALITY_QUESTIONS.every((q) => Boolean(answers[q.id]));
+
+  return (
+    <div className="max-w-xl mx-auto pb-14">
+      {/* Clean Minimal Stepper */}
+      <div className="flex items-center justify-center gap-2 mb-6">
+        {[
+          { id: 'register', label: '1. البيانات والصورة' },
+          { id: 'quiz', label: '2. شخصيتك' },
+          { id: 'result', label: '3. جاهز' },
+        ].map((item, idx) => {
+          const stepOrder = { register: 0, quiz: 1, generating: 2, result: 2 }[step];
+          const active = idx === stepOrder;
+          const done = idx < stepOrder;
+          return (
+            <div
+              key={item.id}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
+                active
+                  ? 'bg-indigo-500/20 text-indigo-200 border-indigo-400/50'
+                  : done
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35'
+                    : 'bg-slate-900/60 text-slate-500 border-slate-800'
+              }`}
+            >
+              {item.label}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* STEP 1: Registration Form */}
+      {step === 'register' && (
+        <form
+          onSubmit={handleContinueToQuiz}
+          className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6 animate-fade-up"
+        >
+          <div className="text-center space-y-1.5">
+            <h1 className="text-2xl sm:text-3xl font-black text-white">
+              سجّل حسابك في <span className="font-brand text-indigo-400">{groupCode || 'Front-476'}</span>
+            </h1>
+            <p className="text-sm text-slate-400">
+              اعمل بروفايلك وسط الدفعة عشان تكتب وتستقبل ذكريات في دفتر الأوتوجراف.
+            </p>
+          </div>
+
+          {formError && (
+            <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs font-bold">
+              {formError}
+            </div>
+          )}
+
+          {/* Profile Photo Upload */}
+          <div className="rounded-2xl bg-slate-900/60 border border-dashed border-slate-700 p-5 text-center space-y-4">
+            <div className="relative w-32 h-32 mx-auto rounded-full overflow-hidden bg-slate-950 border-2 border-indigo-400/50 shadow-lg flex items-center justify-center">
+              {photoLoading ? (
+                <Loader2 className="w-7 h-7 animate-spin text-indigo-400" />
+              ) : photoDataUrl ? (
+                <img
+                  src={photoDataUrl}
+                  alt="صورتك"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="text-center px-3 space-y-1">
+                  <Camera className="w-8 h-8 text-slate-500 mx-auto" />
+                  <span className="block text-[11px] font-semibold text-slate-400">
+                    صورة واضحة
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold transition cursor-pointer">
+                <Camera className="w-4 h-4" />
+                <span>تصوير سيلفي</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="user"
+                  onChange={handlePhotoSelect}
+                  className="hidden"
+                />
+              </label>
+
+              <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition cursor-pointer">
+                <ImagePlus className="w-4 h-4 text-cyan-400" />
+                <span>اختيار من الجهاز</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoSelect}
+                  className="hidden"
+                />
+              </label>
+            </div>
+          </div>
+
+          {/* Form Inputs */}
+          <div className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
+                <User className="w-3.5 h-3.5 text-indigo-400" />
+                <span>الاسم *</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="اكتب اسمك..."
+                className="w-full px-4 py-3 rounded-xl bg-slate-950/70 border border-slate-700/80 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5 text-cyan-400" />
+                <span>الإيميل *</span>
+              </label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
+                dir="ltr"
+                className="w-full px-4 py-3 rounded-xl bg-slate-950/70 border border-slate-700/80 text-sm text-white text-left placeholder:text-slate-500 focus:outline-none focus:border-indigo-400"
+              />
+              <p className="text-[11px] text-slate-500 mt-1">
+                لو سجلت قبل كده بنفس الإيميل هتدخل على حسابك مباشرة بدون تكرار.
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
+                <KeyRound className="w-3.5 h-3.5 text-amber-400" />
+                <span>الرقم السري / كلمة السر الخاصة بيك *</span>
+              </label>
+              <div className="relative">
+                <input
+                  type={showPasscode ? 'text' : 'password'}
+                  required
+                  minLength={4}
+                  value={passcode}
+                  onChange={(e) => setPasscode(e.target.value)}
+                  placeholder="مثلاً 4 أرقام أو كلمة سر تفتكرها..."
+                  className="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-950/70 border border-slate-700/80 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-400"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPasscode((v) => !v)}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
+                >
+                  {showPasscode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              <p className="text-[11px] text-slate-500 mt-1">
+                عشان محدش يقدر يفتح «رسائلك الخاصة» غيرك أنت حتى لو عارف إيميلك.
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5 text-rose-400" />
+                <span>كود الجروب *</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={groupCode}
+                onChange={(e) => setGroupCode(e.target.value)}
+                placeholder="Front-476"
+                dir="ltr"
+                className="w-full px-4 py-3 rounded-xl bg-slate-950/70 border border-slate-700/80 text-sm font-brand font-bold text-white text-left focus:outline-none focus:border-indigo-400"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={photoLoading || checkingExisting}
+            className="w-full py-3.5 rounded-xl bg-gradient-to-l from-indigo-500 to-cyan-500 hover:brightness-110 text-white text-sm font-bold shadow-lg shadow-indigo-500/20 disabled:opacity-60 transition cursor-pointer flex items-center justify-center gap-2"
+          >
+            {checkingExisting ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>جاري التحقق...</span>
+              </>
+            ) : (
+              <>
+                <span>التالي: أسئلة سريعة عن شخصيتك</span>
+                <ArrowLeft className="w-4 h-4" />
+              </>
+            )}
+          </button>
+        </form>
+      )}
+
+      {/* STEP 2: Personality Quiz */}
+      {step === 'quiz' && currentQuestion && (
+        <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6 animate-fade-up">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-xs font-bold text-slate-400">
+              <span>
+                سؤال {questionIndex + 1} من {PERSONALITY_QUESTIONS.length}
+              </span>
+              <span className="text-cyan-300">
+                {Math.round(((questionIndex + 1) / PERSONALITY_QUESTIONS.length) * 100)}%
+              </span>
+            </div>
+            <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-l from-indigo-500 to-cyan-400 transition-all duration-300"
+                style={{
+                  width: `${((questionIndex + 1) / PERSONALITY_QUESTIONS.length) * 100}%`,
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <h2 className="text-xl sm:text-2xl font-extrabold text-white leading-snug">
+              {currentQuestion.question}
+            </h2>
+            <p className="text-xs text-slate-400">{currentQuestion.subtitle}</p>
+          </div>
+
+          {formError && (
+            <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs font-bold">
+              {formError}
+            </div>
+          )}
+
+          <div className="space-y-2.5">
+            {currentQuestion.options.map((opt) => {
+              const selected = answers[currentQuestion.id] === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleSelectOption(currentQuestion.id, opt.id)}
+                  className={`w-full p-4 rounded-2xl border text-right flex items-center gap-3.5 transition cursor-pointer ${
+                    selected
+                      ? 'bg-indigo-500/20 border-indigo-400 text-white'
+                      : 'bg-slate-900/60 border-slate-800 text-slate-200 hover:bg-slate-800/70 hover:border-slate-600'
+                  }`}
+                >
+                  <span className="text-xl shrink-0">{opt.emoji}</span>
+                  <span className="text-sm font-semibold flex-1 leading-relaxed">
+                    {opt.label}
+                  </span>
+                  {selected && <CheckCircle2 className="w-5 h-5 text-indigo-400 shrink-0" />}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center justify-between pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (questionIndex === 0) setStep('register');
+                else setQuestionIndex((i) => i - 1);
+              }}
+              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-800/80 text-slate-300 hover:text-white text-xs font-bold cursor-pointer"
+            >
+              <ArrowRight className="w-4 h-4" />
+              <span>السابق</span>
+            </button>
+
+            {questionIndex === PERSONALITY_QUESTIONS.length - 1 ? (
+              <button
+                type="button"
+                disabled={!allQuestionsAnswered}
+                onClick={() => runGeneration(answers)}
+                className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-l from-indigo-500 to-cyan-500 text-white text-sm font-bold shadow-lg shadow-indigo-500/25 disabled:opacity-40 cursor-pointer"
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>تأكيد وإنشاء البروفايل</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={!answers[currentQuestion.id]}
+                onClick={() => setQuestionIndex((i) => i + 1)}
+                className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-500 text-white text-xs font-bold disabled:opacity-40 cursor-pointer"
+              >
+                <span>التالي</span>
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* STEP 3: Generating */}
+      {step === 'generating' && (
+        <div className="glass-panel rounded-3xl p-10 text-center space-y-5 animate-fade-up">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 flex items-center justify-center">
+            <Loader2 className="w-8 h-8 animate-spin" />
+          </div>
+          <div className="space-y-1.5">
+            <h2 className="text-xl font-extrabold text-white">ثواني يا {name}...</h2>
+            <p className="text-sm text-cyan-300 min-h-[22px]">
+              {LOADING_MESSAGES[loadingMsgIdx]}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* STEP 4: Profile Ready */}
+      {step === 'result' && savedProfile && (
+        <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6 animate-fade-up">
+          {welcomeBackNotice && (
+            <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 text-xs font-bold text-center">
+              أهلاً بيك من تاني يا {savedProfile.name} — تم تسجيل دخولك بنجاح!
+            </div>
+          )}
+
+          <div className="text-center space-y-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>تم التسجيل في {savedProfile.group_code}</span>
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">{savedProfile.name}</h1>
+            {savedProfile.personality_title && (
+              <p className="text-sm font-bold text-cyan-300">{savedProfile.personality_title}</p>
+            )}
+          </div>
+
+          {/* Profile Image */}
+          <div className="relative max-w-xs mx-auto">
+            <div className="aspect-square rounded-2xl overflow-hidden border border-slate-700 bg-slate-900 shadow-xl">
+              <img
+                src={
+                  showOriginalCompare
+                    ? savedProfile.original_photo_url
+                    : savedProfile.caricature_mode === 'ai'
+                      ? savedProfile.caricature_photo_url
+                      : savedProfile.original_photo_url || savedProfile.caricature_photo_url
+                }
+                alt={savedProfile.name}
+                className="w-full h-full object-cover"
+              />
+            </div>
+
+            {savedProfile.caricature_mode === 'ai' && savedProfile.original_photo_url && (
+              <button
+                type="button"
+                onClick={() => setShowOriginalCompare((v) => !v)}
+                className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-slate-950/85 border border-slate-700 text-slate-100 text-xs font-bold backdrop-blur-md cursor-pointer"
+              >
+                {showOriginalCompare ? 'عرض الكاريكاتير' : 'مقارنة بالأصلية'}
+              </button>
+            )}
+          </div>
+
+          {savedProfile.personality_summary && (
+            <div className="rounded-2xl bg-slate-900/60 border border-slate-800 p-4 text-center">
+              <p className="text-sm text-slate-300 leading-relaxed">
+                {savedProfile.personality_summary}
+              </p>
+            </div>
+          )}
+
+          {/* Primary CTA: Enter Autograph Book */}
+          <div className="space-y-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => onGoToAutograph?.()}
+              className="w-full py-3.5 rounded-xl bg-gradient-to-l from-indigo-500 to-cyan-500 hover:brightness-110 text-white text-sm font-extrabold shadow-lg shadow-indigo-500/25 transition cursor-pointer flex items-center justify-center gap-2"
+            >
+              <BookOpen className="w-4 h-4" />
+              <span>ادخل دفتر الأوتوجراف الآن</span>
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={handleDownloadPhoto}
+                className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 text-cyan-400" />
+                <span>تحميل الصورة</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setWelcomeBackNotice(false);
+                  setQuestionIndex(0);
+                  setStep('quiz');
+                }}
+                className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5 text-indigo-400" />
+                <span>تحديث الأسئلة</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

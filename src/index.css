@@ -1,0 +1,195 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Cairo", system-ui, -apple-system, sans-serif;
+  --font-mono-brand: "Space Grotesk", "Cairo", sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: #090D16;
+    background-image:
+      radial-gradient(at 12% 10%, rgba(99, 102, 241, 0.16) 0px, transparent 48%),
+      radial-gradient(at 88% 15%, rgba(6, 182, 212, 0.12) 0px, transparent 45%),
+      radial-gradient(at 50% 92%, rgba(244, 63, 94, 0.1) 0px, transparent 50%),
+      linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+    color: #F1F5F9;
+    min-height: 100vh;
+  }
+}
+
+.font-brand {
+  font-family: var(--font-mono-brand);
+}
+
+/* Modern Glass Surface */
+.glass-panel {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.65);
+}
+
+.glass-card {
+  background: rgba(30, 41, 59, 0.45);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  backdrop-filter: blur(12px);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.glass-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(129, 140, 248, 0.45);
+  box-shadow: 0 18px 36px -14px rgba(99, 102, 241, 0.25);
+}
+
+.sticky-modern {
+  backdrop-filter: blur(10px);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sticky-modern:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 28px -12px rgba(0, 0, 0, 0.5);
+}
+
+@keyframes fade-up {
+  0% { opacity: 0; transform: translateY(10px) scale(0.98); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Live Jar Animations */
+@keyframes jar-shake-live {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  12% { transform: rotate(-8deg) scale(1.04); }
+  26% { transform: rotate(8deg) scale(1.05); }
+  40% { transform: rotate(-7deg) scale(1.04); }
+  56% { transform: rotate(6deg) scale(1.03); }
+  72% { transform: rotate(-4deg) scale(1.01); }
+  86% { transform: rotate(2deg) scale(1); }
+}
+
+.animate-jar-shake {
+  animation: jar-shake-live 0.72s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes jar-pulse-drop {
+  0% { transform: scale(1); filter: drop-shadow(0 0 12px rgba(99,102,241,0.25)); }
+  45% { transform: scale(1.05); filter: drop-shadow(0 0 28px rgba(34,211,238,0.65)); }
+  100% { transform: scale(1); filter: drop-shadow(0 0 12px rgba(99,102,241,0.25)); }
+}
+
+.animate-jar-pulse {
+  animation: jar-pulse-drop 0.65s ease-out both;
+}
+
+@keyframes note-drop-in {
+  0% { opacity: 0; transform: translate(-50%, -95px) rotate(-25deg) scale(1.15); }
+  25% { opacity: 1; transform: translate(-50%, -55px) rotate(12deg) scale(1); }
+  80% { opacity: 1; transform: translate(-50%, 65px) rotate(-8deg) scale(0.75); }
+  100% { opacity: 0; transform: translate(-50%, 110px) rotate(0deg) scale(0.5); }
+}
+
+.animate-note-drop {
+  animation: note-drop-in 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Smooth Parabolic Arc Throw from Sender Avatar -> Jar Mouth (1.85s) */
+@keyframes note-arc-throw {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(0px, 0px) scale(0.55) rotate(-18deg);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translate(calc(var(--dx) * 0.18), calc(var(--dy) * 0.12 - 68px)) scale(1.32) rotate(14deg);
+  }
+  52% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translate(calc(var(--dx) * 0.58), calc(var(--dy) * 0.44 - 92px)) scale(1.26) rotate(-12deg);
+  }
+  85% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translate(calc(var(--dx) * 0.96), calc(var(--dy) * 0.94 - 12px)) scale(0.88) rotate(8deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(var(--dx), calc(var(--dy) + 34px)) scale(0.35) rotate(0deg);
+  }
+}
+
+.animate-note-arc {
+  animation: note-arc-throw 1.85s cubic-bezier(0.25, 0.8, 0.35, 1) forwards;
+}
+
+@keyframes avatar-launch-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0); transform: scale(1); }
+  35% { box-shadow: 0 0 0 8px rgba(34, 211, 238, 0.45); transform: scale(1.08); }
+  75% { box-shadow: 0 0 0 14px rgba(129, 140, 248, 0); transform: scale(1.03); }
+}
+
+.animate-avatar-launch {
+  animation: avatar-launch-glow 1.4s ease-out both;
+}
+
+@keyframes note-fly-out {
+  0% { opacity: 0; transform: translate(-50%, 95px) rotate(0deg) scale(0.5); }
+  35% { opacity: 1; transform: translate(-50%, -25px) rotate(-14deg) scale(1); }
+  80% { opacity: 1; transform: translate(-50%, -95px) rotate(10deg) scale(1.25); }
+  100% { opacity: 0; transform: translate(-50%, -135px) rotate(18deg) scale(1.35); }
+}
+
+.animate-note-fly-out {
+  animation: note-fly-out 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes card-unfold-3d {
+  0% {
+    opacity: 0;
+    transform: perspective(900px) rotateX(-28deg) scale(0.86) translateY(16px);
+  }
+  65% {
+    opacity: 1;
+    transform: perspective(900px) rotateX(4deg) scale(1.01) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(900px) rotateX(0deg) scale(1) translateY(0);
+  }
+}
+
+.animate-card-unfold {
+  animation: card-unfold-3d 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes float-capsule {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+.animate-capsule-float {
+  animation: float-capsule 3.2s ease-in-out infinite;
+}
+
+@keyframes float-reaction-up {
+  0% { opacity: 0; transform: translateY(0px) translateX(0px) scale(0.6); }
+  15% { opacity: 1; transform: translateY(-22px) translateX(8px) scale(1.15); }
+  65% { opacity: 0.9; transform: translateY(-120px) translateX(-10px) scale(1); }
+  100% { opacity: 0; transform: translateY(-200px) translateX(6px) scale(0.85); }
+}
+
+.animate-reaction-float {
+  animation: float-reaction-up 1.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
