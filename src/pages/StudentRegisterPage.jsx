@@ -452,7 +452,13 @@ export function StudentRegisterPage({
             </div>
           )}
 
-          <div className="space-y-2.5">
+          <div
+            className={
+              currentQuestion.options.length > 4
+                ? 'grid grid-cols-1 sm:grid-cols-2 gap-2.5'
+                : 'space-y-2.5'
+            }
+          >
             {currentQuestion.options.map((opt) => {
               const selected = answers[currentQuestion.id] === opt.id;
               return (
@@ -460,14 +466,14 @@ export function StudentRegisterPage({
                   key={opt.id}
                   type="button"
                   onClick={() => handleSelectOption(currentQuestion.id, opt.id)}
-                  className={`w-full p-4 rounded-2xl border text-right flex items-center gap-3.5 transition cursor-pointer ${
+                  className={`w-full p-3.5 sm:p-4 rounded-2xl border text-right flex items-center gap-3 transition active:scale-[0.98] cursor-pointer ${
                     selected
                       ? 'bg-indigo-500/20 border-indigo-400 text-white'
                       : 'bg-slate-900/60 border-slate-800 text-slate-200 hover:bg-slate-800/70 hover:border-slate-600'
                   }`}
                 >
                   <span className="text-xl shrink-0">{opt.emoji}</span>
-                  <span className="text-sm font-semibold flex-1 leading-relaxed">
+                  <span className="text-xs sm:text-sm font-semibold flex-1 leading-relaxed">
                     {opt.label}
                   </span>
                   {selected && <CheckCircle2 className="w-5 h-5 text-indigo-400 shrink-0" />}
