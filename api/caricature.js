@@ -14,9 +14,45 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { photoDataUrl, personalityTitle, visualPrompt } = req.body || {};
+    const { photoDataUrl, personalityTitle, visualPrompt, email, groupCode } = req.body || {};
     if (!photoDataUrl) {
       return res.status(400).json({ error: 'photoDataUrl is required.' });
+    }
+
+    // Server-side guard: check Supabase so an existing email CANNOT regenerate a 2nd AI image,
+    // and enforce a hard group cap (30 AI portraits max) to protect OpenRouter credits!
+    const sbUrl = process.env.VITE_SUPABASE_URL;
+    const sbKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+    if (sbUrl && sbKey) {
+      const sbHeaders = { apikey: sbKey, Authorization: `Bearer ${sbKey}` };
+      const cleanEmail = (email || '').trim().toLowerCase();
+      const cleanGroup = (groupCode || '').trim().toUpperCase();
+
+      if (cleanEmail && cleanGroup) {
+        const dupRes = await fetch(
+          `${sbUrl}/rest/v1/students?select=caricature_photo_url,caricature_mode&email=eq.${encodeURIComponent(cleanEmail)}&group_code=eq.${encodeURIComponent(cleanGroup)}&limit=1`,
+          { headers: sbHeaders }
+        );
+        if (dupRes.ok) {
+          const rows = await dupRes.json();
+          if (rows?.[0]?.caricature_mode === 'ai' && rows?.[0]?.caricature_photo_url) {
+            return res.status(200).json({ dataUrl: rows[0].caricature_photo_url, cached: true });
+          }
+        }
+      }
+
+      if (cleanGroup) {
+        const countRes = await fetch(
+          `${sbUrl}/rest/v1/students?select=id&group_code=eq.${encodeURIComponent(cleanGroup)}&caricature_mode=eq.ai`,
+          { headers: sbHeaders }
+        );
+        if (countRes.ok) {
+          const existingAiRows = await countRes.json();
+          if (Array.isArray(existingAiRows) && existingAiRows.length >= 30) {
+            return res.status(429).json({ error: 'AI generation cap reached for this group.' });
+          }
+        }
+      }
     }
 
     const prompt = [

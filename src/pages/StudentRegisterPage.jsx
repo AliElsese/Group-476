@@ -13,7 +13,7 @@ import {
   KeyRound,
   Loader2,
   Mail,
-  RefreshCw,
+  ShieldCheck,
   Sparkles,
   User,
   Users,
@@ -28,6 +28,33 @@ import {
 } from '../services/caricatureService';
 import { studentService } from '../services/studentService';
 
+const DEVICE_ACCOUNT_LOCK_KEY = 'front476_device_account_lock_v1';
+
+function getDeviceLock() {
+  try {
+    const raw = localStorage.getItem(DEVICE_ACCOUNT_LOCK_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function setDeviceLock(profile) {
+  try {
+    localStorage.setItem(
+      DEVICE_ACCOUNT_LOCK_KEY,
+      JSON.stringify({
+        id: profile.id,
+        name: profile.name,
+        email: (profile.email || '').trim().toLowerCase(),
+        group_code: (profile.group_code || '').trim().toUpperCase(),
+      })
+    );
+  } catch {
+    // ignore
+  }
+}
+
 const LOADING_MESSAGES = [
   'بنحلل إجاباتك وبنجهز بروفايلك...',
   'بنضبط تفاصيل الصورة والملامح...',
@@ -40,6 +67,7 @@ export function StudentRegisterPage({
   onGoToAutograph,
 }) {
   const [step, setStep] = useState('register');
+  const [deviceLock, setDeviceLockState] = useState(() => getDeviceLock());
 
   // Step 1: Registration fields
   const [name, setName] = useState('');
@@ -117,6 +145,10 @@ export function StudentRegisterPage({
 
     setCheckingExisting(true);
     try {
+      const cleanEmail = email.trim().toLowerCase();
+      const cleanGroup = groupCode.trim().toUpperCase();
+
+      // Check if this email already exists in Supabase
       const check = await studentService.verifyLogin(email, groupCode, passcode);
       if (check.status === 'wrong_passcode') {
         setFormError('الإيميل ده مسجل بالفعل، بس الرقم السري غير صحيح. اكتب الرقم السري الصحيح للدخول لحسابك.');
@@ -128,9 +160,35 @@ export function StudentRegisterPage({
         setPhotoDataUrl(check.student.original_photo_url || '');
         setAnswers(check.student.personality_answers || {});
         setWelcomeBackNotice(true);
+        setDeviceLock(check.student);
+        setDeviceLockState(getDeviceLock());
         onMemberAuthenticated?.(check.student);
         setStep('result');
         return;
+      }
+
+      // Enforce 1 account per device (blocks creating a 2nd account with a different email!)
+      const activeLock = getDeviceLock();
+      if (
+        activeLock &&
+        activeLock.group_code === cleanGroup &&
+        activeLock.email !== cleanEmail
+      ) {
+        // Verify the locked account still exists in DB (in case admin cleared DB!)
+        const lockedStillExists = await studentService.findByEmailAndGroup(
+          activeLock.email,
+          activeLock.group_code
+        );
+        if (lockedStillExists) {
+          setFormError(
+            `مسموح بحساب واحد وصورة كاريكاتير واحدة فقط لكل جهاز! هذا الجهاز مسجل بالفعل باسم "${activeLock.name}" (${activeLock.email}) — ادخل بنفس الإيميل والرقم السري بتاعك.`
+          );
+          return;
+        } else {
+          // Admin cleared the DB, so clear stale local device lock
+          localStorage.removeItem(DEVICE_ACCOUNT_LOCK_KEY);
+          setDeviceLockState(null);
+        }
       }
     } catch (err) {
       console.warn('Lookup existing student skipped:', err);
@@ -171,6 +229,8 @@ export function StudentRegisterPage({
       const { dataUrl: caricatureUrl, mode } = await generateCaricature({
         photoDataUrl: sourcePhoto,
         studentName: name,
+        email: email.trim().toLowerCase(),
+        groupCode: groupCode.trim().toUpperCase(),
         personality,
       });
 
@@ -188,6 +248,8 @@ export function StudentRegisterPage({
       });
 
       setSavedProfile(saved);
+      setDeviceLock(saved);
+      setDeviceLockState(getDeviceLock());
       onMemberAuthenticated?.(saved);
       setStep('result');
       confetti({
@@ -265,8 +327,17 @@ export function StudentRegisterPage({
           </div>
 
           {formError && (
-            <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs font-bold">
+            <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs font-bold leading-relaxed">
               {formError}
+            </div>
+          )}
+
+          {deviceLock && !formError && (
+            <div className="p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-400/30 text-indigo-200 text-xs font-semibold flex items-start gap-2 leading-relaxed">
+              <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+              <span>
+                الجهاز ده مسجل عليه حساب <strong>{deviceLock.name}</strong> — مسموح بحساب واحد وصورة كاريكاتير واحدة لكل شخص. ادخل بنفس إيميلك والرقم السري لفتح حسابك.
+              </span>
             </div>
           )}
 
@@ -448,8 +519,17 @@ export function StudentRegisterPage({
           </div>
 
           {formError && (
-            <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs font-bold">
+            <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs font-bold leading-relaxed">
               {formError}
+            </div>
+          )}
+
+          {deviceLock && !formError && (
+            <div className="p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-400/30 text-indigo-200 text-xs font-semibold flex items-start gap-2 leading-relaxed">
+              <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+              <span>
+                الجهاز ده مسجل عليه حساب <strong>{deviceLock.name}</strong> — مسموح بحساب واحد وصورة كاريكاتير واحدة لكل شخص. ادخل بنفس إيميلك والرقم السري لفتح حسابك.
+              </span>
             </div>
           )}
 
@@ -620,28 +700,14 @@ export function StudentRegisterPage({
               <ArrowLeft className="w-4 h-4" />
             </button>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={handleDownloadPhoto}
-                className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5 text-cyan-400" />
-                <span>تحميل الصورة</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setWelcomeBackNotice(false);
-                  setQuestionIndex(0);
-                  setStep('quiz');
-                }}
-                className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold cursor-pointer"
-              >
-                <RefreshCw className="w-3.5 h-3.5 text-indigo-400" />
-                <span>تحديث الأسئلة</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleDownloadPhoto}
+              className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-cyan-400" />
+              <span>تحميل صورتي الكاريكاتيرية</span>
+            </button>
           </div>
         </div>
       )}

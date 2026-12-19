@@ -446,7 +446,7 @@ async function callColabServer(base64Data, personality) {
   return null;
 }
 
-async function callVercelCaricatureApi(photoDataUrl, personality) {
+async function callVercelCaricatureApi(photoDataUrl, personality, meta = {}) {
   try {
     const res = await fetch('/api/caricature', {
       method: 'POST',
@@ -455,6 +455,8 @@ async function callVercelCaricatureApi(photoDataUrl, personality) {
         photoDataUrl,
         personalityTitle: personality?.title || '',
         visualPrompt: personality?.visualPrompt || '',
+        email: meta.email || '',
+        groupCode: meta.groupCode || '',
       }),
     });
     if (!res.ok) return null;
@@ -472,14 +474,14 @@ async function callVercelCaricatureApi(photoDataUrl, personality) {
  * 3) Tries Google Colab / Supabase Edge Function / Gemini fallback.
  * 4) Falls back to local Canvas caricature engine.
  */
-export async function generateCaricature({ photoDataUrl, studentName, personality }) {
+export async function generateCaricature({ photoDataUrl, studentName, email, groupCode, personality }) {
   const [header, base64Data] = photoDataUrl.split(',');
   const mimeMatch = header?.match(/data:(.*?);base64/);
   const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
 
   // 1. Secure Vercel Serverless Route (Production)
   if (photoDataUrl) {
-    const vercelImg = await callVercelCaricatureApi(photoDataUrl, personality);
+    const vercelImg = await callVercelCaricatureApi(photoDataUrl, personality, { email, groupCode });
     if (vercelImg) {
       return { dataUrl: vercelImg, mode: 'ai' };
     }
