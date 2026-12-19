@@ -1,18 +1,18 @@
-// 6 أسئلة ممتعة وسريعة لتكوين بصمة شخصية الطالب ودمجها مع صورته الحقيقية بالذكاء الاصطناعي
+// 6 أسئلة ممتعة ومفصّلة بصريًا لتكوين بصمة شخصية الطالب ودمجها مع صورته الحقيقية بالذكاء الاصطناعي
 
 export const PERSONALITY_QUESTIONS = [
   {
     id: 'vibe',
-    question: 'لو دخلت القاعة الصبح والكل لسه نايم، دورك إيه؟',
+    question: 'دورك وطاقتك وسط جروب Front-476 عامل إزاي؟',
     subtitle: 'اختار أكتر حاجة بتعبر عنك فعلاً',
     options: [
       {
         id: 'energetic',
         emoji: '⚡',
-        label: 'أول واحد يصحّي الكل ويعمل دوشة حلوة وطاقة',
+        label: 'أول واحد يصحّي الكل ويعمل طاقة وحيوية',
         traitAr: 'طاقته معدية وبيملى المكان حيوية',
-        titlePrefix: 'دينامو القاعة',
-        visualCue: 'energetic radiant smile, subtle golden lightning sparkles around, dynamic upbeat posture',
+        titlePrefix: 'دينامو الجروب',
+        visualCue: 'energetic radiant big smile, dynamic upbeat posture, subtle glowing sparks of energy',
       },
       {
         id: 'funny',
@@ -20,128 +20,207 @@ export const PERSONALITY_QUESTIONS = [
         label: 'برمي إفيه واحد يخلّي القاعة كلها تفطس ضحك',
         traitAr: 'خفيف الدم وصاحب أحلى إفيهات',
         titlePrefix: 'ملك الإفيه',
-        visualCue: 'playful cheeky wide grin, raised expressive eyebrow, humorous comic-style joy and laughter vibes',
+        visualCue: 'playful cheeky wide grin, raised expressive eyebrow, humorous witty joyful expression',
       },
       {
         id: 'calm',
         emoji: '☕',
-        label: 'قاعد في هدوء مع مشروبي المفضل وبتابع بصمت رايق',
+        label: 'هادي ورايق مع مشروبي وبتابع ببساطة',
         traitAr: 'هادي ورايق وبياخد الدنيا ببساطة',
         titlePrefix: 'الرايق الهادي',
-        visualCue: 'relaxed warm cozy smile, holding a steaming coffee or tea mug, calm golden morning sunlight',
+        visualCue: 'relaxed warm cozy confident smile, calm chill posture',
       },
       {
         id: 'organizer',
         emoji: '📋',
-        label: 'مجهّز النوتس والأسئلة ومستعد نبدأ فورًا',
+        label: 'منظّم ومجهّز النوتس وسابق دايمًا بخطوة',
         traitAr: 'منظم ومركز ودايمًا سابق بخطوة',
         titlePrefix: 'العقل المنظم',
-        visualCue: 'confident smart expression, holding a neat colorful notebook and pen, crisp bright studio atmosphere',
+        visualCue: 'smart confident focused smile, sharp neat polished vibe',
+      },
+      {
+        id: 'night_owl',
+        emoji: '🦉',
+        label: 'كائن ليلي — شغلي وإبداعي كله بعد نص الليل',
+        traitAr: 'كائن ليلي وإبداعه بيطلع بعد نص الليل',
+        titlePrefix: 'المبدع الليلي',
+        visualCue: 'cool late-night creative coder vibe, glowing crescent moon and tiny stars motif softly nearby',
+      },
+      {
+        id: 'debater',
+        emoji: '🎤',
+        label: 'صاحب الجو والمناقشات الحماسية في القاعة',
+        traitAr: 'حماسي وصاحب حضور قوي في كل نقاش',
+        titlePrefix: 'نجم المناقشات',
+        visualCue: 'charismatic expressive animated gesture, lively enthusiastic smile, stage-presence energy',
       },
     ],
   },
   {
     id: 'superpower',
-    question: 'صحابك في الجروب بيلجأولك دايمًا لما يحتاجوا إيه؟',
-    subtitle: 'قوتك الخارقة وسط الدفعة',
+    question: 'قوتك الخارقة وسط صحابك في الجروب إيه؟',
+    subtitle: 'أكتر حاجة بيلجأولك فيها',
     options: [
       {
         id: 'fixer',
         emoji: '🛠️',
-        label: 'حل مشكلة صعبة أو إنقاذ موقف في آخر لحظة',
-        traitAr: 'منقذ المواقف الصعبة',
-        visualCue: 'heroic playful pose with a glowing lightbulb idea icon floating nearby',
+        label: 'قاهر الـ Bugs ومنقذ المواقف الصعبة',
+        traitAr: 'منقذ المواقف الصعبة وقاهر الـ Bugs',
+        visualCue: 'heroic confident pose with a tiny glowing lightbulb idea icon floating nearby',
       },
       {
         id: 'creative',
         emoji: '🎨',
-        label: 'فكرة جديدة، ذوق حلو، أو لمسة فنية مختلفة',
-        traitAr: 'صاحب خيال ولمسة فنية مبدعة',
-        visualCue: 'artistic creative flair, colorful paint splashes and sparkles softly in the background',
+        label: 'فنان الـ UI وصاحب الذوق واللمسة الفنية',
+        traitAr: 'صاحب ذوق عالي ولمسة فنية مبدعة',
+        visualCue: 'artistic creative flair, subtle colorful design accents and glowing color swatches floating softly',
       },
       {
         id: 'listener',
         emoji: '💛',
-        label: 'كلمة حلوة، نصيحة من القلب، أو حد يسمعهم',
+        label: 'السند والقلب الطيب اللي دايمًا يهون على الكل',
         traitAr: 'قلبه طيب ودايمًا سند لصحابه',
-        visualCue: 'warm compassionate eyes, soft glowing warm pastel hearts and sunlit aura',
+        visualCue: 'warm kind welcoming eyes, soft golden heartwarming aura',
       },
       {
         id: 'leader',
         emoji: '🚀',
-        label: 'تقسيم الشغل وتجميع الفريق عشان ننجز سوا',
+        label: 'القائد اللي بيجمع الفريق ويخلّينا ننجز سوا',
         traitAr: 'قائد بالفطرة وبيجمع الكل على هدف واحد',
-        visualCue: 'confident charismatic smile, subtle rocket or star trail motif in the background',
+        visualCue: 'confident charismatic leader stance, subtle rising star or rocket trail motif',
       },
     ],
   },
   {
-    id: 'deadline',
-    question: 'لما يكون فيه تسليم أو امتحان بكرة، بتتعامل إزاي؟',
-    subtitle: 'بصراحة ومن غير تجميل 😄',
+    id: 'code_error',
+    question: 'لما الـ Code يضرب Error غريب قبل التسليم بساعة، شكلك بيبقى إيه؟',
+    subtitle: 'دي هتدي تعبير وش وموقف كوميدي رهيب في الصورة 😄',
     options: [
       {
-        id: 'last_minute',
-        emoji: '🔥',
-        label: 'بطل الدقيقة 90 — الإبداع كله بيطلع قبل التسليم بساعة!',
-        traitAr: 'بيبدع تحت الضغط وفي اللحظات الأخيرة',
-        visualCue: 'playful dramatic wind-blown energy, tiny comical ticking clock doodle in the background',
+        id: 'this_is_fine',
+        emoji: '🧘‍♂️',
+        label: 'هادي جدًا ورايق أكن مفيش حاجة (This is fine 😂)',
+        traitAr: 'أعصابه حديد ورايق حتى وسط الأزمات',
+        visualCue: 'comically calm zen smile while tiny playful cartoon fire sparks or error icons float harmlessly behind',
       },
       {
-        id: 'early_bird',
-        emoji: '✅',
-        label: 'مخلّص من بدري وبراجع في روقان تام',
-        traitAr: 'ملتزم ومرتّب ومبيحبش التوتر',
-        visualCue: 'serene proud smile, clean neat stars and checkmark doodles softly floating',
+        id: 'detective',
+        emoji: '🕵️‍♂️',
+        label: 'وضع المحقق كونان — تركيز 1000% لحد ما ألاقي السطر',
+        traitAr: 'محقق ذكي ومبيسيبش المشكلة غير لما يحلها',
+        visualCue: 'clever focused detective-like squinting smile, playful analytical genius energy',
       },
       {
-        id: 'team_study',
-        emoji: '🤝',
-        label: 'بفتح كول مع صحابي نذاكر شوية ونضحك كتير',
-        traitAr: 'بيحب اللمة والعمل الجماعي',
-        visualCue: 'friendly lively expression, wearing stylish headphones around the neck',
+        id: 'dramatic',
+        emoji: '😱',
+        label: 'دراما خفيفة وإيدي على راسي بس في الآخر بحلّها!',
+        traitAr: 'بيعيش اللحظة بدراما لطيفة وبيبدع في النهاية',
+        visualCue: 'funny playful lighthearted dramatic expression with a humorous sweat-drop comic vibe yet smiling',
       },
       {
-        id: 'improviser',
-        emoji: '🎩',
-        label: 'بتصرّف بذكاء وببهر الكل في الآخر كأنه سحر',
-        traitAr: 'ذكي وسريع البديهة وبيتصرف في أي موقف',
-        visualCue: 'clever amused smirk, subtle magical sparkles around',
+        id: 'ai_pro',
+        emoji: '🤖',
+        label: 'ببتسم بثقة وأفتح AI وأنجزها في 5 دقايق',
+        traitAr: 'ذكي وسريع البديهة وبيستغل التكنولوجيا بذكاء',
+        visualCue: 'sly confident tech-wizard smirk with subtle futuristic holographic UI code snippets floating nearby',
+      },
+    ],
+  },
+  {
+    id: 'world',
+    question: 'لو صورتك الكاريكاتيرية في مكان بيعبّر عن عالمك، هيبقى فين؟',
+    subtitle: 'اختار الخلفية اللي هترسم جو صورتك',
+    options: [
+      {
+        id: 'dev_desk',
+        emoji: '💻',
+        label: 'مكتب مبرمج بالليل بشاشات كود وإضاءة نيون',
+        traitAr: 'عالمه المفضل هو الكود والإضاءة النيون',
+        visualCue: 'background of a cozy late-night developer desk with glowing code monitors and neon violet-cyan LED lights',
+      },
+      {
+        id: 'cozy_cafe',
+        emoji: '☕',
+        label: 'كافيه دافئ مع قهوة ومزيكا هادية',
+        traitAr: 'بيحب أجواء الكافيهات الدافئة والروقان',
+        visualCue: 'background of a warm sunlit aesthetic coffee shop with soft bokeh lights and cozy vibes',
+      },
+      {
+        id: 'gaming_room',
+        emoji: '🎮',
+        label: 'أوضة جيمنج بألوان RGB حماسية',
+        traitAr: 'روحه حماسية وعاشق لعالم الجيمنج',
+        visualCue: 'background of a vibrant modern RGB gaming studio with glowing purple and cyan lights',
+      },
+      {
+        id: 'beach_sunset',
+        emoji: '🏖️',
+        label: 'بحر وغروب شمس وهدوء تام',
+        traitAr: 'بيعشق السفر والبحر والانطلاق',
+        visualCue: 'background of a breathtaking golden-hour beach sunset with warm ocean breeze vibes',
+      },
+      {
+        id: 'outer_space',
+        emoji: '🚀',
+        label: 'فضاء وكواكب ونجوم وخيال واسع',
+        traitAr: 'خياله واسع وطموحه ملهوش حدود',
+        visualCue: 'background of a dreamy colorful cosmic galaxy with glowing stars and planets',
+      },
+      {
+        id: 'art_studio',
+        emoji: '🎨',
+        label: 'ستوديو فني مليان ألوان وإبداع',
+        traitAr: 'بيتنفس الفن والإبداع والتفاصيل الحلوة',
+        visualCue: 'background of a bright creative artist studio with colorful canvases and warm studio lighting',
       },
     ],
   },
   {
     id: 'item',
-    question: 'إيه الحاجة اللي لو ضاعت منك يومك يبوظ؟',
-    subtitle: 'هنحاول نلمّح ليها في الكاريكاتير بتاعك!',
+    question: 'إيه أكتر حاجة في إيدك أو لبسك بتميّزك دايمًا؟',
+    subtitle: 'هنحطها معاك في الكاريكاتير!',
     options: [
       {
         id: 'headphones',
         emoji: '🎧',
         label: 'السماعة والمزيكا بتاعتي',
-        traitAr: 'عايش في عالمه الخاص مع المزيكا',
-        visualCue: 'wearing cool colorful headphones, tiny floating musical notes in the background',
+        traitAr: 'عايش في عالمه مع المزيكا',
+        visualCue: 'wearing stylish modern headphones around the neck or over ears with tiny subtle musical notes',
       },
       {
         id: 'coffee',
-        emoji: '🥤',
+        emoji: '☕',
         label: 'القهوة أو الآيس كوفي أو الشاي',
-        traitAr: 'مشروبه المفضل هو وقود اليوم',
-        visualCue: 'holding an iced coffee or warm mug with a happy grin',
+        traitAr: 'مشروبه المفضل هو وقود يومه',
+        visualCue: 'holding a steaming coffee mug or iced coffee cup happily',
       },
       {
         id: 'laptop',
         emoji: '💻',
-        label: 'اللابتوب أو الموبايل والشاحن',
-        traitAr: 'دايمًا متصل وشغال على حاجة جديدة',
-        visualCue: 'subtle modern tech-savvy vibe with colorful stickers aesthetic in the background',
+        label: 'اللابتوب اللي عليه ستيكرز كتير',
+        traitAr: 'دايمًا شغال على فكرة ومشروع جديد',
+        visualCue: 'holding a sleek sticker-covered developer laptop',
       },
       {
         id: 'snacks',
         emoji: '🍕',
-        label: 'الأكل والسناكس اللي بتظبط المود',
+        label: 'البيتزا أو السناكس اللي بتظبط المود',
         traitAr: 'الأكل الحلو هو سر سعادته',
-        visualCue: 'cheerful joyful expression with cute subtle snack or donut doodle accents in background',
+        visualCue: 'playfully holding a delicious slice of pizza or favorite snack with a big happy grin',
+      },
+      {
+        id: 'sunglasses',
+        emoji: '🕶️',
+        label: 'نظارة شمس شيك وستايل رايق',
+        traitAr: 'ستايله دايمًا شيك وملفت',
+        visualCue: 'wearing cool stylish sunglasses pushed slightly down or on head, effortlessly cool vibe',
+      },
+      {
+        id: 'camera_sketch',
+        emoji: '📸',
+        label: 'كاميرا أو نوتبوك رسم وأفكار',
+        traitAr: 'بيوثّق اللحظات الحلوة وبيسجّل أفكاره',
+        visualCue: 'holding a retro stylish camera or creative sketchbook',
       },
     ],
   },
@@ -210,11 +289,11 @@ export const PERSONALITY_QUESTIONS = [
   },
 ];
 
-export function buildPersonalityProfile(answers) {
+export function buildPersonalityProfile(answers, customDetail = '') {
   const traits = [];
   const visualCues = [];
   const badges = [];
-  let titlePrefix = 'نجم الدفعة';
+  let titlePrefix = 'نجم الجروب';
 
   for (const q of PERSONALITY_QUESTIONS) {
     const selectedId = answers[q.id];
@@ -229,11 +308,18 @@ export function buildPersonalityProfile(answers) {
     badges.push(`${option.emoji} ${option.label.split('—')[0].trim()}`);
   }
 
+  const trimmedCustom = (customDetail || '').trim();
+  if (trimmedCustom) {
+    visualCues.push(
+      `Personal custom detail requested by the person: "${trimmedCustom}" — include it naturally and creatively in the portrait!`
+    );
+  }
+
   const title = `${titlePrefix} ✨`;
   const summary =
     traits.length > 0
       ? `شخصية ${traits.slice(0, 3).join('، و')}.`
-      : 'شخصية مميزة ومحبوبة في الدفعة!';
+      : 'شخصية مميزة ومحبوبة في الجروب!';
 
   const visualPrompt = visualCues.join('; ');
 

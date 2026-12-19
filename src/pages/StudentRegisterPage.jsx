@@ -53,9 +53,10 @@ export function StudentRegisterPage({
   const [checkingExisting, setCheckingExisting] = useState(false);
   const [welcomeBackNotice, setWelcomeBackNotice] = useState(false);
 
-  // Step 2: Personality quiz
+  // Step 2: Personality quiz + optional custom detail
   const [questionIndex, setQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState({});
+  const [customDetail, setCustomDetail] = useState('');
 
   // Step 3: Generating animation
   const [loadingMsgIdx, setLoadingMsgIdx] = useState(0);
@@ -164,7 +165,7 @@ export function StudentRegisterPage({
     setFormError('');
 
     try {
-      const personality = buildPersonalityProfile(finalAnswers);
+      const personality = buildPersonalityProfile(finalAnswers, customDetail);
       const sourcePhoto = photoDataUrl || savedProfile?.original_photo_url;
 
       const { dataUrl: caricatureUrl, mode } = await generateCaricature({
@@ -180,7 +181,7 @@ export function StudentRegisterPage({
         passcode,
         originalPhotoDataUrl: sourcePhoto,
         caricaturePhotoDataUrl: caricatureUrl,
-        personalityAnswers: finalAnswers,
+        personalityAnswers: { ...finalAnswers, custom_detail: customDetail.trim() },
         personalityTitle: personality.title,
         personalitySummary: personality.summary,
         caricatureMode: mode,
@@ -481,6 +482,23 @@ export function StudentRegisterPage({
               );
             })}
           </div>
+
+          {/* Optional Custom Personal Detail on the Final Question */}
+          {questionIndex === PERSONALITY_QUESTIONS.length - 1 && (
+            <div className="rounded-2xl bg-slate-900/70 border border-indigo-400/25 p-3.5 sm:p-4 space-y-2 animate-fade-up">
+              <label className="block text-xs font-extrabold text-indigo-200">
+                ✨ تفصيلة شخصية من عندك تحب تبان في الكاريكاتير؟ (اختياري)
+              </label>
+              <input
+                type="text"
+                maxLength={120}
+                value={customDetail}
+                onChange={(e) => setCustomDetail(e.target.value)}
+                placeholder="مثلاً: قطة صغيرة جنبي، جيتار، تيشيرت الأهلي/الزمالك، كورة، زرع..."
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-slate-700 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-400"
+              />
+            </div>
+          )}
 
           <div className="flex items-center justify-between pt-2">
             <button
